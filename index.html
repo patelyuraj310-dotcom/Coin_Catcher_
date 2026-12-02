@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#080c22" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Coin Catcher ULTRA Esports | Powered by YURAJ_PATEL</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" type="image/png" />
+  <style>
+    :root {
+      --bg: #070b1e;
+      --panel: rgba(16, 22, 46, 0.94);
+      --border: rgba(84, 118, 204, 0.52);
+      --cyan: #00e5ff;
+      --gold: #ffd700;
+      --green: #3ceb8c;
+      --red: #ff4b5c;
+      --purple: #b95fff;
+      --orange: #ff8c38;
+      --muted: #9fb0d4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    input { user-select: text; -webkit-user-select: text; }
+    html, body {
+      width: 100%; height: 100%; min-height: 100vh; height: 100vh; height: 100dvh; overflow: hidden; background: #040612;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #fff;
+      display: flex; justify-content: center; align-items: center;
+    }
+    #app {
+      position: relative; width: 100%; max-width: 480px;
+      height: 100%; min-height: 100vh; height: 100vh; height: 100dvh; max-height: 940px;
+      background: var(--bg); overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 0 42px rgba(0, 229, 255, 0.16);
+    }
+    #stage-wrap { position: relative; flex: 1; width: 100%; min-height: 0; overflow: hidden; }
+    canvas#game { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    #toast {
+      position: absolute; top: -90px; left: 50%; transform: translateX(-50%);
+      width: 92%; max-width: 400px; z-index: 98; padding: 11px 14px; border-radius: 13px;
+      background: rgba(10, 20, 44, 0.96); border: 1.5px solid var(--cyan);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); font-size: 13px; font-weight: 700;
+      text-align: center; transition: top 0.3s ease; pointer-events: none;
+    }
+    #toast.show { top: 14px; }
+
+    #screen-splash {
+      position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 90;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      background: radial-gradient(circle at 50% 35%, #19265e 0%, #070b1e 72%);
+      transition: opacity 0.45s ease;
+    }
+    .splash-orb {
+      width: 96px; height: 96px; border-radius: 26px; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0d1c4d, #31125e);
+      border: 2.5px solid var(--cyan); box-shadow: 0 0 36px rgba(0, 229, 255, 0.45);
+      animation: floatOrb 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes floatOrb { from { transform: translateY(0) scale(0.97); } to { transform: translateY(-7px) scale(1.04); } }
+    .splash-coin {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fff7b8, #ffb700);
+      border: 4px solid #fff099; box-shadow: 0 0 22px rgba(255, 215, 0, 0.65);
+    }
+    .splash-bar-bg { width: 210px; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .splash-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold)); transition: width 1.4s ease; }
+
+    #fps-badge {
+      position: absolute; top: 68px; right: 12px; z-index: 26; padding: 3px 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 800;
+      background: rgba(8, 12, 30, 0.85); border: 1px solid var(--green); color: var(--green);
+      pointer-events: none; display: none;
+    }
+
+    #hud {
+      position: absolute; top: 8px; left: 8px; right: 8px; z-index: 22;
+      display: none; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .hud-bar {
+      display: flex; align-items: center; justify-content: space-between; padding: 7px 11px;
+      border-radius: 13px; background: rgba(14, 20, 42, 0.88); border: 1.5px solid var(--border);
+      backdrop-filter: blur(8px); pointer-events: auto;
+    }
+    .hud-bar.fever { border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 215, 0, 0.35); }
+    #hud-score { font-size: 18px; font-weight: 900; }
+    #hud-combo { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,0.08); color: var(--muted); }
+    #hud-combo.hot { color: var(--cyan); background: rgba(0, 229, 255, 0.14); }
+    #hud-combo.fever { color: #080c22; background: var(--gold); }
+    #hud-lives { display: flex; gap: 5px; margin-right: 6px; }
+    .life-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px rgba(255, 75, 92, 0.7); }
+    .life-dot.off { background: #364063; box-shadow: none; transform: scale(0.8); }
+    .icon-btn { width: 31px; height: 31px; border-radius: 9px; border: 1px solid var(--border); background: #233568; color: #fff; font-weight: 900; cursor: pointer; }
+
+    #battle-hud {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 12px; border-radius: 12px; background: rgba(10, 14, 34, 0.92);
+      border: 1.5px solid var(--gold); font-size: 12px; font-weight: 900;
+    }
+    .b-team-a { color: #4db8ff; }
+    .b-team-b { color: #ff6b7b; }
+    .b-timer { background: rgba(255, 215, 0, 0.18); color: var(--gold); padding: 2px 10px; border-radius: 99px; }
+
+    .hud-sub { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+    #zone-pill { font-size: 10px; font-weight: 800; color: var(--cyan); background: rgba(10,14,34,0.78); padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(0,229,255,0.3); }
+    #power-bars { display: flex; gap: 5px; }
+    .p-chip { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 7px; background: rgba(12,16,36,0.88); border: 1px solid currentColor; }
+
+    #boss-banner {
+      position: absolute; top: 112px; left: 50%; transform: translateX(-50%); z-index: 24;
+      padding: 6px 14px; border-radius: 11px; background: rgba(255, 38, 65, 0.94);
+      border: 2px solid var(--gold); font-size: 12px; font-weight: 900; white-space: nowrap; display: none;
+    }
+
+    #dash-wrap { position: absolute; right: 12px; bottom: 78px; z-index: 23; display: none; }
+    #btn-dash {
+      width: 60px; height: 60px; border-radius: 50%; border: 2.5px solid #485b8e;
+      background: rgba(16, 22, 46, 0.88); color: #8c9cc4; font-size: 10px; font-weight: 900;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
+    }
+    #btn-dash.ready {
+      border-color: var(--cyan); color: #fff;
+      background: radial-gradient(circle, rgba(0,229,255,0.38), rgba(14,24,58,0.92));
+      box-shadow: 0 0 18px rgba(0,229,255,0.7);
+    }
+
+    .screen {
+      position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 30;
+      display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: 14px 16px 20px; background: rgba(6, 10, 28, 0.84);
+      backdrop-filter: blur(7px); overflow-y: auto;
+    }
+    .screen.center { justify-content: center; }
+    .screen.active { display: flex; }
+
+    /* Compulsory Register Modal for Guest Restrictions */
+    #modal-lock {
+      position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 80;
+      display: none; align-items: center; justify-content: center; padding: 18px;
+      background: rgba(4, 7, 20, 0.86); backdrop-filter: blur(6px);
+    }
+    #modal-lock.open { display: flex; }
+    .lock-card {
+      width: 100%; max-width: 345px; background: #101736; border: 2px solid var(--orange);
+      border-radius: 18px; padding: 18px; text-align: center;
+      box-shadow: 0 0 32px rgba(255, 140, 56, 0.35);
+    }
+    .lock-icon {
+      width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900;
+      background: rgba(255, 140, 56, 0.16); border: 2px solid var(--orange); color: var(--orange);
+    }
+
+    .logo-title {
+      font-size: 30px; font-weight: 900; letter-spacing: 0.8px; text-align: center;
+      background: linear-gradient(90deg, #ffd700, #fff4a8, #00e5ff);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .logo-sub { font-size: 11px; font-weight: 800; letter-spacing: 1.3px; color: var(--cyan); margin: 3px 0 10px; text-align: center; }
+    .screen-title { font-size: 22px; font-weight: 900; color: var(--cyan); margin-bottom: 10px; letter-spacing: 0.7px; text-align: center; }
+
+    .profile-pill {
+      width: 100%; max-width: 360px; display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1.5px solid var(--border);
+      margin-bottom: 10px; cursor: pointer;
+    }
+    .avatar-dot {
+      width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 16px; background: linear-gradient(135deg, #00b4d8, #7b2cbf);
+      border: 1.5px solid var(--cyan); flex-shrink: 0;
+    }
+    .rank-tag {
+      font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 99px;
+      background: rgba(255, 215, 0, 0.16); border: 1px solid var(--gold); color: var(--gold);
+    }
+    .rank-tag.guest {
+      background: rgba(255, 140, 56, 0.2); border-color: var(--orange); color: var(--orange);
+    }
+
+    .panel-box {
+      width: 100%; max-width: 360px; background: var(--panel); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 13px; margin-bottom: 11px;
+    }
+    .limits-list {
+      text-align: left; font-size: 11px; color: #cbd6f0; line-height: 1.55;
+      background: rgba(8, 12, 30, 0.75); border: 1px solid rgba(255, 140, 56, 0.35);
+      border-radius: 11px; padding: 9px 11px; margin-bottom: 10px;
+    }
+    .limits-list b { color: var(--orange); }
+    .upgrade-note {
+      display: none; padding: 8px 10px; border-radius: 10px; margin-bottom: 10px;
+      background: rgba(60, 235, 140, 0.14); border: 1px solid var(--green);
+      font-size: 11px; font-weight: 800; color: var(--green); text-align: center;
+    }
+    .guest-banner {
+      display: none; width: 100%; max-width: 360px; padding: 7px 10px; border-radius: 11px;
+      background: rgba(255, 140, 56, 0.16); border: 1px solid var(--orange);
+      font-size: 11px; font-weight: 800; color: #ffbe82; text-align: center; margin-bottom: 9px; cursor: pointer;
+    }
+
+    /* 4-Tab Auth Row so GUEST ID is visible immediately at top! */
+    .tab-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+    .tab-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 11px; }
+    .tab-btn {
+      padding: 8px 4px; border-radius: 9px; border: 1px solid var(--border);
+      background: rgba(26, 36, 72, 0.85); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--cyan); color: #051024; border-color: var(--cyan); }
+    .tab-btn.guest-tab.active { background: var(--orange); color: #1b0b00; border-color: var(--orange); }
+
+    .field { margin-bottom: 9px; }
+    .field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid rgba(90,124,210,0.45);
+      background: rgba(8, 12, 30, 0.9); color: #fff; font-size: 14px; font-weight: 600; outline: none;
+    }
+    .field input:focus { border-color: var(--cyan); }
+
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; max-width: 360px; margin-bottom: 10px; }
+    .stat-card { background: var(--panel); border: 1.5px solid var(--border); border-radius: 13px; padding: 8px; text-align: center; }
+    .stat-label { font-size: 10px; color: var(--muted); font-weight: 800; letter-spacing: 0.6px; }
+    .stat-val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 360px; }
+    .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 360px; }
+    .btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; margin-bottom: 10px; }
+    .btn {
+      width: 100%; padding: 11px 11px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #223466; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.4px;
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { padding: 8px 10px; font-size: 12px; }
+    .btn-play { background: linear-gradient(135deg, #168a5c, #24b87a); border-color: #63f5b5; font-size: 14px; }
+    .btn-battle { background: linear-gradient(135deg, #c92a49, #ff6b35); border-color: #ffb27d; font-size: 13px; }
+    .btn-shop { background: linear-gradient(135deg, #5e2a94, #843bc9); border-color: #c887ff; }
+    .btn-gold { background: linear-gradient(135deg, #b88200, #f5bd00); border-color: #fff2a6; color: #161000; }
+    .btn-guest { background: linear-gradient(135deg, #c45b00, #ff8c38); border-color: #ffd1a3; color: #1a0b00; }
+    .btn-install { background: linear-gradient(135deg, #007ea7, #00c4e8); border-color: #9ff3ff; color: #041224; display: none; }
+    .btn-danger { background: #8f2837; border-color: #ff7082; }
+    .lock-pill {
+      display: inline-block; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45); color: #ffe07d; margin-left: 4px; vertical-align: middle;
+    }
+
+    .mode-pill {
+      padding: 9px 4px; border-radius: 10px; border: 1.5px solid var(--border);
+      background: rgba(14, 20, 44, 0.9); color: var(--muted); font-size: 12px; font-weight: 900;
+      text-align: center; cursor: pointer;
+    }
+    .mode-pill.selected { background: rgba(255, 107, 53, 0.24); border-color: var(--orange); color: #fff; }
+
+    .teams-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 360px; margin-bottom: 10px; }
+    .team-col { background: rgba(10, 15, 34, 0.92); border-radius: 14px; padding: 10px; border: 1.5px solid var(--border); }
+    .team-col.team-a { border-color: rgba(77, 184, 255, 0.7); }
+    .team-col.team-b { border-color: rgba(255, 107, 123, 0.7); }
+    .team-head { font-size: 12px; font-weight: 900; text-align: center; margin-bottom: 8px; }
+    .slot {
+      padding: 8px; border-radius: 9px; margin-bottom: 6px; font-size: 11px; font-weight: 800;
+      background: rgba(255,255,255,0.06); border: 1px dashed rgba(255,255,255,0.2); cursor: pointer;
+    }
+    .slot.filled { border-style: solid; border-color: rgba(0, 229, 255, 0.45); background: rgba(24, 38, 78, 0.78); }
+    .emote-bar { display: flex; gap: 6px; width: 100%; max-width: 360px; margin-bottom: 10px; }
+    .emote-btn { flex: 1; padding: 6px; border-radius: 9px; border: 1px solid var(--border); background: #19254c; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
+    #room-chat { width: 100%; max-width: 360px; font-size: 11px; color: var(--gold); text-align: center; min-height: 18px; margin-bottom: 8px; font-weight: 700; }
+
+    .days-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .day-box {
+      padding: 7px 4px; border-radius: 10px; text-align: center; font-size: 10px; font-weight: 800;
+      background: rgba(10, 14, 34, 0.88); border: 1.5px solid var(--border);
+    }
+    .day-box.claimed { border-color: var(--green); color: var(--green); opacity: 0.7; }
+    .day-box.today { border-color: var(--gold); background: rgba(255, 215, 0, 0.16); color: var(--gold); cursor: pointer; }
+    .wheel-wrap { position: relative; display: flex; flex-direction: column; align-items: center; margin: 6px 0; }
+    .wheel-pointer {
+      width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent;
+      border-top: 18px solid var(--gold); margin-bottom: -6px; z-index: 3; filter: drop-shadow(0 0 6px var(--gold));
+    }
+
+    .scroll-list { width: 100%; max-width: 360px; max-height: 50vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .item-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel); border: 1.5px solid var(--border); border-radius: 13px; padding: 10px 12px; cursor: pointer;
+    }
+    .item-card.active-skin { border-color: var(--green); }
+    .item-card.locked-skin { opacity: 0.72; border-color: rgba(255, 140, 56, 0.45); }
+    .skin-preview { width: 58px; height: 15px; border-radius: 99px; flex-shrink: 0; }
+    .skin-preview.rgb-anim {
+      background: linear-gradient(90deg, #ff3b5c, #ffd700, #3ceb8c, #00e5ff, #b95fff);
+      background-size: 200% 100%; animation: rgbSlide 1.8s linear infinite;
+    }
+    @keyframes rgbSlide { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+    .data-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .data-table th { text-align: left; font-size: 10px; color: var(--muted); padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+    .data-table td { padding: 8px 3px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .setting-row:last-child { border-bottom: none; }
+    .toggle-btn { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--border); background: #2b3557; color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; }
+    .toggle-btn.on { background: rgba(60, 235, 140, 0.22); border-color: var(--green); color: var(--green); }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+    .radar {
+      width: 110px; height: 110px; border-radius: 50%; border: 2px solid var(--cyan);
+      position: relative; margin: 16px 0; box-shadow: 0 0 24px rgba(0, 229, 255, 0.35);
+      background: radial-gradient(circle, rgba(0,229,255,0.2), transparent 70%);
+    }
+    .radar::after {
+      content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0,229,255,0.65), transparent 65deg);
+      animation: spinRadar 1.2s linear infinite;
+    }
+    @keyframes spinRadar { to { transform: rotate(360deg); } }
+
+    #wm-footer {
+      height: 44px; flex-shrink: 0; background: rgba(7, 10, 24, 0.98);
+      border-top: 1.5px solid rgba(72, 100, 175, 0.55); display: flex; align-items: center; justify-content: center; z-index: 40;
+    }
+    .wm-pill {
+      position: relative; display: inline-flex; align-items: center; gap: 7px; padding: 4px 15px;
+      border-radius: 999px; background: rgba(14, 19, 44, 0.95); border: 1px solid rgba(0, 229, 255, 0.45);
+      overflow: hidden; animation: wmBorderGlow 3.2s ease-in-out infinite;
+    }
+    .wm-pill::after {
+      content: ""; position: absolute; top: 0; left: -80%; width: 55%; height: 100%;
+      background: linear-gradient(110deg, transparent, rgba(255,255,255,0.42), transparent);
+      animation: wmShimmer 3s infinite; pointer-events: none;
+    }
+    @keyframes wmShimmer { 0% { left: -80%; } 42% { left: 130%; } 100% { left: 130%; } }
+    @keyframes wmBorderGlow {
+      0%, 100% { border-color: rgba(0, 229, 255, 0.5); box-shadow: 0 0 12px rgba(0, 229, 255, 0.18); }
+      50% { border-color: rgba(255, 215, 0, 0.65); box-shadow: 0 0 14px rgba(255, 215, 0, 0.22); }
+    }
+    .wm-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); animation: wmDotPulse 1.6s infinite; }
+    @keyframes wmDotPulse { 0%, 100% { transform: scale(0.85); } 50% { transform: scale(1.25); background: var(--gold); } }
+    .wm-prefix { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: #b8c7e8; }
+    .wm-brand {
+      font-size: 12px; font-weight: 900; letter-spacing: 1.2px;
+      background: linear-gradient(90deg, #00e5ff, #ffd700, #d48cff, #00e5ff);
+      background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: wmFlow 3.5s linear infinite;
+    }
+    @keyframes wmFlow { 0% { background-position: 0% 50%; } 100% { background-position: 220% 50%; } }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrap">
+      <canvas id="game"></canvas>
+      <div id="toast"></div>
+      <div id="fps-badge">60 FPS</div>
+      <div id="boss-banner">METEOR STORM! SURVIVE FOR +25 BONUS</div>
+
+      <!-- COMPULSORY REGISTRATION MODAL FOR GUEST LIMITATIONS -->
+      <div id="modal-lock">
+        <div class="lock-card">
+          <div class="lock-icon">!</div>
+          <div style="font-size:17px;font-weight:900;color:var(--gold);margin-bottom:6px;" id="lock-title">GUEST LIMIT REACHED</div>
+          <p style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:14px;" id="lock-msg">
+            Mobile Number thi Register karo — tamaro Guest Score, Coins &amp; Skins safe transfer thase + 50 Bonus Coins malse!
+          </p>
+          <div class="btn-stack">
+            <button class="btn btn-play" id="btn-lock-register">REGISTER WITH MOBILE (+50 COINS)</button>
+            <button class="btn" id="btn-lock-cancel">LATER (STAY AS GUEST)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPLASH SCREEN -->
+      <div id="screen-splash">
+        <div class="splash-orb"><div class="splash-coin"></div></div>
+        <div class="logo-title" style="font-size:34px;">COIN CATCHER</div>
+        <div class="logo-sub" style="margin:0;">ULTRA ESPORTS EDITION</div>
+        <div class="splash-bar-bg"><div class="splash-bar-fill" id="splash-fill"></div></div>
+        <div style="font-size:11px;color:var(--muted);letter-spacing:1.2px;font-weight:800;">POWERED BY YURAJ_PATEL</div>
+      </div>
+
+      <!-- GAMEPLAY HUD -->
+      <div id="hud">
+        <div id="battle-hud">
+          <span class="b-team-a" id="bh-a">TEAM A: 0</span>
+          <span class="b-timer" id="bh-time">45s</span>
+          <span class="b-team-b" id="bh-b">TEAM B: 0</span>
+        </div>
+        <div class="hud-bar" id="hud-bar">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="hud-score">0</span>
+            <span id="hud-combo">x1</span>
+          </div>
+          <div style="display:flex;align-items:center;">
+            <div id="hud-lives">
+              <span class="life-dot"></span><span class="life-dot"></span><span class="life-dot"></span>
+            </div>
+            <button class="icon-btn" id="btn-hud-pause">||</button>
+          </div>
+        </div>
+        <div class="hud-sub">
+          <span id="zone-pill">ZONE 1: CYBER NIGHT</span>
+          <div id="power-bars"></div>
+        </div>
+      </div>
+
+      <!-- HYPER-DASH BUTTON -->
+      <div id="dash-wrap">
+        <button id="btn-dash"><span>DASH</span><span id="dash-pct" style="font-size:10px;">0%</span></button>
+      </div>
+
+      <!-- SCREEN 1: AUTH (REGISTER | LOGIN | GUEST ID | FORGOT) -->
+      <div class="screen center" id="screen-auth">
+        <div class="logo-title">COIN CATCHER</div>
+        <div class="logo-sub">ACCOUNT PORTAL &amp; GUEST ID</div>
+
+        <div class="panel-box">
+          <div class="upgrade-note" id="upgrade-note">
+            Guest ID Upgrade: Mobile register karta tamara Coins, Skins &amp; Score safe transfer thase + 50 Bonus Coins malse!
+          </div>
+
+          <div class="tab-row-4">
+            <button class="tab-btn active" id="tab-reg">REGISTER</button>
+            <button class="tab-btn" id="tab-log">LOGIN</button>
+            <button class="tab-btn guest-tab" id="tab-guest">GUEST ID</button>
+            <button class="tab-btn" id="tab-otp">FORGOT</button>
+          </div>
+
+          <!-- REGISTER FORM -->
+          <div id="form-reg">
+            <div class="field"><label>Mobile Number (10 digits)</label><input id="reg-mobile" type="tel" maxlength="10" placeholder="9876543210" /></div>
+            <div class="field"><label>Username (Profile Name)</label><input id="reg-user" type="text" maxlength="16" placeholder="Yuraj_Pro" /></div>
+            <div class="field"><label>Password (min 4 chars)</label><input id="reg-pass" type="password" placeholder="Create password" /></div>
+            <button class="btn btn-play" id="btn-do-reg" style="margin-bottom:8px;">REGISTER &amp; GET PERMANENT UID</button>
+            <button class="btn btn-guest btn-sm" id="btn-quick-guest-tab">OR CREATE GUEST ID (LIMITED MODE)</button>
+          </div>
+
+          <!-- LOGIN FORM -->
+          <div id="form-log" style="display:none;">
+            <div class="field"><label>Registered Mobile Number</label><input id="log-mobile" type="tel" maxlength="10" placeholder="9876543210" /></div>
+            <div class="field"><label>Password</label><input id="log-pass" type="password" placeholder="Enter password" /></div>
+            <button class="btn btn-play" id="btn-do-log">LOGIN TO GAME</button>
+          </div>
+
+          <!-- GUEST ID FORM WITH CLEAR LIMITATIONS (MARYADA) -->
+          <div id="form-guest" style="display:none;">
+            <div class="field">
+              <label>Set Your Guest Name</label>
+              <input id="guest-name" type="text" maxlength="16" placeholder="e.g. Guest_Yuraj" />
+            </div>
+            <div class="limits-list">
+              <b>Guest ID ni Maryada (Limitations):</b><br />
+              • Daily max <b>5 Solo Matches</b> j rami shakase.<br />
+              • Coin Wallet limit: max <b>150 Coins</b>.<br />
+              • Online <b>1v1 / 2v2 / 3v3 &amp; Custom Room</b> LOCK.<br />
+              • <b>Daily Rewards, Spin Wheel &amp; Top 10 Rank</b> LOCK.<br />
+              • Premium Skins (Matrix / Gold / RGB) LOCK.<br />
+              • Temporary ID — Mobile link karsho to badhu UNLOCK!
+            </div>
+            <button class="btn btn-guest" id="btn-do-guest">CREATE GUEST ID &amp; PLAY</button>
+          </div>
+
+          <!-- FORGOT OTP FORM -->
+          <div id="form-otp" style="display:none;">
+            <div class="field"><label>Registered Mobile Number</label><input id="otp-mobile" type="tel" maxlength="10" placeholder="9876543210" /></div>
+            <button class="btn btn-gold btn-sm" id="btn-send-otp" style="margin-bottom:10px;">SEND 6-DIGIT OTP</button>
+            <div id="otp-step2" style="display:none;">
+              <div class="field"><label>Enter OTP</label><input id="otp-code" type="number" placeholder="6-digit OTP" /></div>
+              <div class="field"><label>New Password</label><input id="otp-newpass" type="password" placeholder="Set new password" /></div>
+              <button class="btn btn-play" id="btn-reset-pass">VERIFY OTP &amp; RESET PASSWORD</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-stack" id="back-guest-wrap" style="display:none;">
+          <button class="btn" id="btn-back-guest">BACK TO GUEST GAME</button>
+        </div>
+      </div>
+
+      <!-- SCREEN 2: MAIN MENU -->
+      <div class="screen" id="screen-menu">
+        <div class="profile-pill" id="btn-open-profile">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="avatar-dot" id="menu-avatar">Y</div>
+            <div>
+              <div style="font-size:14px;font-weight:900;" id="menu-username">Player</div>
+              <div style="font-size:11px;color:var(--cyan);font-weight:700;" id="menu-uid">UID: 00000000</div>
+            </div>
+          </div>
+          <span class="rank-tag" id="menu-rank">BRONZE</span>
+        </div>
+
+        <div class="guest-banner" id="menu-guest-banner">
+          GUEST LIMIT: <span id="gb-matches">5/5</span> Solo Left • Wallet Cap 150c • Tap to Register &amp; Unlock All!
+        </div>
+
+        <div class="logo-title">COIN CATCHER</div>
+        <div class="logo-sub">SOLO • 1V1 / 2V2 / 3V3 • CUSTOM ROOMS</div>
+
+        <div class="stat-row">
+          <div class="stat-card" style="border-color:rgba(255,215,0,0.55);">
+            <div class="stat-label">HIGHEST SCORE</div>
+            <div class="stat-val" id="menu-high" style="color:var(--gold);">0</div>
+          </div>
+          <div class="stat-card" style="border-color:rgba(0,229,255,0.55);">
+            <div class="stat-label" id="menu-wallet-lbl">COIN WALLET</div>
+            <div class="stat-val" id="menu-wallet" style="color:var(--cyan);">0</div>
+          </div>
+        </div>
+
+        <div class="btn-stack">
+          <button class="btn btn-play" id="btn-play-solo">PLAY SOLO ARCADE</button>
+          <button class="btn btn-battle" id="btn-open-arena">BATTLE ARENA (1v1 / 2v2 / 3v3 &amp; CUSTOM) <span class="lock-pill" id="lock-arena" style="display:none;">LOCKED</span></button>
+          <button class="btn btn-install" id="btn-install">INSTALL APP ON PHONE</button>
+          <div class="btn-grid-2">
+            <button class="btn btn-gold" id="btn-rewards">DAILY &amp; SPIN <span class="lock-pill" id="lock-rewards" style="display:none;">LOCKED</span></button>
+            <button class="btn" id="btn-leaderboard">TOP 10 GLOBAL</button>
+          </div>
+          <div class="btn-grid-2">
+            <button class="btn btn-shop" id="btn-shop">SKIN SHOP</button>
+            <button class="btn" id="btn-missions">MISSIONS</button>
+          </div>
+          <div class="btn-grid-2">
+            <button class="btn" id="btn-history">HISTORY</button>
+            <button class="btn" id="btn-settings">SETTINGS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: PLAYER PROFILE -->
+      <div class="screen center" id="screen-profile">
+        <div class="screen-title">PLAYER PROFILE</div>
+        <div class="panel-box" style="text-align:center;">
+          <div class="avatar-dot" id="prof-avatar" style="width:58px;height:58px;font-size:24px;margin:0 auto 8px;">Y</div>
+          <div style="font-size:19px;font-weight:900;" id="prof-name">Player</div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 10px;">
+            <span style="font-size:13px;color:var(--cyan);font-weight:800;" id="prof-uid">UID: 00000000</span>
+            <button class="btn btn-sm" id="btn-copy-uid" style="width:auto;padding:4px 10px;font-size:11px;">COPY UID</button>
+          </div>
+          <div class="rank-tag" id="prof-rank" style="display:inline-block;margin-bottom:10px;font-size:11px;">BRONZE • 0 RP</div>
+          <div class="stat-row" style="margin-bottom:8px;">
+            <div class="stat-card"><div class="stat-label">MATCHES</div><div class="stat-val" id="prof-matches">0</div></div>
+            <div class="stat-card"><div class="stat-label">BATTLE WINS</div><div class="stat-val" id="prof-wins" style="color:var(--green);">0</div></div>
+          </div>
+          <div class="limits-list" id="prof-guest-limits" style="display:none;margin-bottom:0;">
+            <b>Active Guest ID Limits:</b><br />
+            • Today Solo Left: <b id="pgl-left">5/5</b> • Wallet Cap: <b>150 Coins</b><br />
+            • Online Battles, Custom Room, Daily Spin &amp; Top 10 Rank: <b>LOCKED</b>
+          </div>
+        </div>
+        <div class="btn-stack" style="margin-bottom:8px;" id="prof-upgrade-wrap">
+          <button class="btn btn-play" id="btn-prof-upgrade">LINK MOBILE &amp; UNLOCK ALL (+50 COINS)</button>
+        </div>
+        <div class="btn-grid-2">
+          <button class="btn" data-back="menu">BACK</button>
+          <button class="btn btn-danger" id="btn-logout">LOGOUT</button>
+        </div>
+      </div>
+
+      <!-- SCREEN 4: BATTLE ARENA -->
+      <div class="screen" id="screen-arena">
+        <div class="screen-title" style="color:var(--orange);">BATTLE ARENA</div>
+        <div class="panel-box">
+          <div class="tab-row-2">
+            <button class="tab-btn active" id="tab-rand">ONLINE RANDOM</button>
+            <button class="tab-btn" id="tab-cust">CUSTOM ROOM</button>
+          </div>
+          <div id="pane-rand">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:700;">Select Ranked Challenge Mode:</div>
+            <div class="btn-grid-4" style="grid-template-columns:repeat(3,1fr);">
+              <div class="mode-pill selected" data-rmode="1v1">1 vs 1</div>
+              <div class="mode-pill" data-rmode="2v2">2 vs 2</div>
+              <div class="mode-pill" data-rmode="3v3">3 vs 3</div>
+            </div>
+            <div style="font-size:11px;color:var(--cyan);margin-bottom:12px;line-height:1.4;">
+              45-Second Battle • Random online players select thase • Win Reward: +35 RP &amp; +40 Coins!
+            </div>
+            <button class="btn btn-battle" id="btn-find-match">FIND RANDOM MATCH</button>
+          </div>
+          <div id="pane-cust" style="display:none;">
+            <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:700;">Create Custom Room (FF Max Style):</div>
+            <div class="btn-grid-4">
+              <div class="mode-pill selected" data-cmode="1v1">1v1</div>
+              <div class="mode-pill" data-cmode="1v2">1v2</div>
+              <div class="mode-pill" data-cmode="2v2">2v2</div>
+              <div class="mode-pill" data-cmode="3v3">3v3</div>
+            </div>
+            <div class="field"><label>Optional Room Password</label><input id="cr-pass" type="text" maxlength="10" placeholder="Leave blank for open room" /></div>
+            <button class="btn btn-play" id="btn-create-room" style="margin-bottom:14px;">CREATE CUSTOM ROOM</button>
+            <div style="border-top:1px solid var(--border);padding-top:12px;">
+              <div style="font-size:12px;color:var(--gold);margin-bottom:6px;font-weight:800;">Join Friend's Custom Room:</div>
+              <div class="btn-grid-2" style="margin-bottom:8px;">
+                <input id="jr-id" type="number" placeholder="Room ID" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:#080c1e;color:#fff;font-weight:700;" />
+                <input id="jr-pass" type="text" placeholder="Pass (if any)" style="padding:10px;border-radius:10px;border:1px solid var(--border);background:#080c1e;color:#fff;font-weight:700;" />
+              </div>
+              <button class="btn btn-gold" id="btn-join-room">JOIN ROOM</button>
+            </div>
+          </div>
+        </div>
+        <div class="btn-stack"><button class="btn" data-back="menu">BACK TO MENU</button></div>
+      </div>
+
+      <!-- SCREEN 5: MATCHMAKING RADAR -->
+      <div class="screen center" id="screen-matchmaking">
+        <div class="screen-title">ONLINE MATCHMAKING</div>
+        <div id="mm-mode-label" style="font-size:14px;font-weight:900;color:var(--gold);">MODE: 1 vs 1</div>
+        <div class="radar"></div>
+        <div id="mm-status" style="font-size:13px;font-weight:800;color:var(--cyan);margin-bottom:16px;">Searching random players...</div>
+        <div class="btn-stack" style="max-width:220px;"><button class="btn btn-danger" id="btn-cancel-mm">CANCEL</button></div>
+      </div>
+
+      <!-- SCREEN 6: CUSTOM ROOM LOBBY -->
+      <div class="screen" id="screen-room">
+        <div class="screen-title" style="color:var(--gold);margin-bottom:4px;">CUSTOM ROOM LOBBY</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <span id="room-id-badge" style="font-size:13px;font-weight:900;color:var(--cyan);">ROOM #000000 • 1v1</span>
+          <button class="btn btn-sm" id="btn-copy-room" style="width:auto;padding:4px 10px;font-size:11px;">COPY ID</button>
+        </div>
+        <div class="teams-grid">
+          <div class="team-col team-a">
+            <div class="team-head" style="color:#4db8ff;">TEAM A (BLUE)</div>
+            <div id="slots-a"></div>
+          </div>
+          <div class="team-col team-b">
+            <div class="team-head" style="color:#ff6b7b;">TEAM B (RED)</div>
+            <div id="slots-b"></div>
+          </div>
+        </div>
+        <div id="room-chat">Tap empty slot to switch team, or add bots!</div>
+        <div class="emote-bar">
+          <button class="emote-btn" data-em="Ready!">Ready!</button>
+          <button class="emote-btn" data-em="Let's Go!">Let's Go!</button>
+          <button class="emote-btn" data-em="BOOYAH!">BOOYAH!</button>
+          <button class="emote-btn" data-em="GG!">GG!</button>
+        </div>
+        <div class="btn-stack">
+          <div class="btn-grid-2">
+            <button class="btn" id="btn-add-bot">+ ADD PRO BOT</button>
+            <button class="btn btn-danger" id="btn-leave-room">LEAVE ROOM</button>
+          </div>
+          <button class="btn btn-play" id="btn-start-room">START CUSTOM MATCH</button>
+        </div>
+      </div>
+
+      <!-- SCREEN 7: DAILY REWARDS & LUCKY SPIN WHEEL -->
+      <div class="screen" id="screen-rewards">
+        <div class="screen-title" style="color:var(--gold);">DAILY &amp; LUCKY SPIN</div>
+        <div class="panel-box" style="padding:11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;font-weight:900;">7-Day Login Streak</span>
+            <span id="streak-lbl" style="font-size:11px;color:var(--green);font-weight:800;">Day 1</span>
+          </div>
+          <div class="days-grid" id="days-grid"></div>
+        </div>
+        <div class="panel-box" style="padding:11px;text-align:center;">
+          <div style="font-size:13px;font-weight:900;color:var(--cyan);margin-bottom:4px;">LUCKY SPIN WHEEL</div>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <canvas id="wheel-canvas" width="210" height="210"></canvas>
+          </div>
+          <button class="btn btn-gold" id="btn-spin">FREE DAILY SPIN</button>
+        </div>
+        <div class="btn-stack"><button class="btn" data-back="menu">BACK</button></div>
+      </div>
+
+      <!-- SCREEN 8: GLOBAL TOP 10 LEADERBOARD -->
+      <div class="screen" id="screen-leaderboard">
+        <div class="screen-title" style="color:var(--gold);">GLOBAL TOP 10</div>
+        <div id="lb-guest-banner" style="display:none;width:100%;max-width:360px;margin-bottom:8px;padding:8px 10px;border-radius:11px;background:rgba(255,140,56,0.16);border:1px solid var(--orange);font-size:11px;font-weight:800;color:var(--orange);text-align:center;">
+          Guest ID scores Global Top 10 ma rank nathi thata. Mobile Register karo!
+        </div>
+        <div class="panel-box" style="max-height:52vh;overflow-y:auto;">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>PLAYER</th><th>RANK</th><th>SCORE</th></tr></thead>
+            <tbody id="lb-body"></tbody>
+          </table>
+        </div>
+        <div class="btn-stack"><button class="btn" data-back="menu">BACK</button></div>
+      </div>
+
+      <!-- SCREEN 9: SKIN SHOP -->
+      <div class="screen" id="screen-shop">
+        <div class="screen-title" style="color:var(--purple);">SKIN SHOP</div>
+        <div style="margin-bottom:10px;font-weight:800;color:var(--gold);" id="shop-wallet">Wallet: 0 Coins</div>
+        <div class="scroll-list" id="shop-list"></div>
+        <div class="btn-stack"><button class="btn" data-back="menu">BACK</button></div>
+      </div>
+
+      <!-- SCREEN 10: MISSIONS -->
+      <div class="screen" id="screen-missions">
+        <div class="screen-title" style="color:var(--gold);">MISSIONS</div>
+        <div class="scroll-list" id="mission-list"></div>
+        <div class="btn-stack"><button class="btn" data-back="menu">BACK</button></div>
+      </div>
+
+      <!-- SCREEN 11: HISTORY -->
+      <div class="screen" id="screen-history">
+        <div class="screen-title">GAME HISTORY</div>
+        <div class="panel-box" style="max-height:52vh;overflow-y:auto;">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>MODE</th><th>SCORE</th><th>TIME</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+        <div class="btn-grid-2">
+          <button class="btn" data-back="menu">BACK</button>
+          <button class="btn btn-danger" id="btn-clear-hist">CLEAR</button>
+        </div>
+      </div>
+
+      <!-- SCREEN 12: SETTINGS -->
+      <div class="screen center" id="screen-settings">
+        <div class="screen-title">SETTINGS</div>
+        <div class="panel-box">
+          <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin-bottom:6px;">
+              <span>Paddle Sensitivity</span><span id="sens-val" style="color:var(--cyan);">1.3x</span>
+            </div>
+            <input type="range" id="sens-slider" min="0.6" max="2.5" step="0.1" value="1.3" />
+          </div>
+          <div class="setting-row"><span style="font-size:13px;font-weight:700;">Live FPS Counter</span><button class="toggle-btn on" id="tgl-fps">ON</button></div>
+          <div class="setting-row"><span style="font-size:13px;font-weight:700;">Arcade Sound (SFX)</span><button class="toggle-btn on" id="tgl-sfx">ON</button></div>
+          <div class="setting-row"><span style="font-size:13px;font-weight:700;">Haptic Vibration</span><button class="toggle-btn on" id="tgl-vib">ON</button></div>
+        </div>
+        <div class="btn-stack"><button class="btn" data-back="menu">BACK</button></div>
+      </div>
+
+      <!-- SCREEN 13: PAUSED -->
+      <div class="screen center" id="screen-pause">
+        <div class="screen-title">GAME PAUSED</div>
+        <div class="btn-stack">
+          <button class="btn btn-play" id="btn-resume">RESUME</button>
+          <button class="btn" id="btn-pause-settings">SETTINGS</button>
+          <button class="btn btn-danger" id="btn-pause-menu">EXIT TO MENU</button>
+        </div>
+      </div>
+
+      <!-- SCREEN 14: GAME OVER / BATTLE RESULT -->
+      <div class="screen center" id="screen-gameover">
+        <div class="screen-title" id="go-title" style="color:var(--red);">GAME OVER</div>
+        <div class="panel-box" style="text-align:center;">
+          <div id="go-badge" style="color:var(--green);font-weight:900;font-size:12px;margin-bottom:6px;display:none;"></div>
+          <div style="font-size:34px;font-weight:900;" id="go-score">0</div>
+          <div style="font-size:13px;color:var(--gold);margin-top:4px;font-weight:800;" id="go-sub">Highest Score: 0</div>
+          <div style="font-size:12px;color:var(--cyan);margin-top:8px;line-height:1.5;" id="go-stats"></div>
+        </div>
+        <div class="btn-stack">
+          <button class="btn btn-play" id="btn-again">PLAY AGAIN</button>
+          <button class="btn" data-back="menu">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREMIUM ANIMATED WATERMARK FOOTER -->
+    <footer id="wm-footer">
+      <div class="wm-pill">
+        <span class="wm-dot"></span>
+        <span class="wm-prefix">POWERED BY</span>
+        <span class="wm-brand">YURAJ_PATEL</span>
+        <span class="wm-dot"></span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = "";
+
+    // Guest ID Strict Limits (Maryada)
+    const GUEST_MAX_DAILY_MATCHES = 5;
+    const GUEST_MAX_WALLET = 150;
+
+    const memStore = {};
+    const safeStore = {
+      get(k) { try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; } },
+      set(k, v) { memStore[k] = String(v); try { window.localStorage.setItem(k, String(v)); } catch (e) {} },
+      remove(k) { delete memStore[k]; try { window.localStorage.removeItem(k); } catch (e) {} }
+    };
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+
+    let deferredInstallPrompt = null;
+    const btnInstall = document.getElementById("btn-install");
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+    }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); deferredInstallPrompt = e; btnInstall.style.display = "block";
+    });
+    btnInstall.onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const res = await deferredInstallPrompt.userChoice;
+      if (res.outcome === "accepted") btnInstall.style.display = "none";
+      deferredInstallPrompt = null;
+    };
+    window.addEventListener("appinstalled", () => { btnInstall.style.display = "none"; });
+
+    let toastTimer = null;
+    function showToast(msg, borderCol = "#00e5ff", ms = 3400) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.style.borderColor = borderCol; el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), ms);
+    }
+
+    async function cloudGet(path) {
+      if (!FIREBASE_DB_URL) return null;
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/${path}.json`);
+        return r.ok ? await r.json() : null;
+      } catch (e) { return null; }
+    }
+    async function cloudPut(path, data) {
+      if (!FIREBASE_DB_URL) return false;
+      try {
+        const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/${path}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+        });
+        return r.ok;
+      } catch (e) { return false; }
+    }
+
+    const ACCOUNTS_KEY = "cc_ultra_accounts_v2";
+    const GUEST_KEY = "cc_ultra_guest_v2";
+    const SESSION_KEY = "cc_ultra_session_uid_v2";
+    const LOCAL_ROOMS_KEY = "cc_ultra_rooms_v2";
+
+    const SKINS = [
+      { id: "cyber", name: "Cyber Cyan", price: 0, main: "#00e5ff", border: "#0082a8", guestAllowed: true },
+      { id: "fire", name: "Neon Fire", price: 30, main: "#ff6e28", border: "#b82323", guestAllowed: true },
+      { id: "matrix", name: "Matrix Lime", price: 60, main: "#3ceb8c", border: "#158f48", guestAllowed: false },
+      { id: "quantum", name: "Quantum Gold", price: 100, main: "#ffd700", border: "#b87a00", guestAllowed: false },
+      { id: "rgb", name: "RGB Gaming", price: 150, main: "rgb", border: "rgb", guestAllowed: false },
+    ];
+
+    const ZONES = [
+      { name: "ZONE 1: CYBER NIGHT", top: "#080d26", bot: "#241145", accent: "#00e5ff" },
+      { name: "ZONE 2: SOLAR STORM", top: "#1e0c1f", bot: "#4a1c15", accent: "#ff9b3d" },
+      { name: "ZONE 3: VOID HYPERDRIVE", top: "#12082b", bot: "#3d0f57", accent: "#d270ff" },
+      { name: "ZONE 4: QUANTUM MATRIX", top: "#061b1d", bot: "#0d3d2f", accent: "#3ceb8c" },
+    ];
+
+    const RANKS = [
+      { name: "BRONZE", min: 0 }, { name: "SILVER", min: 100 }, { name: "GOLD", min: 250 },
+      { name: "PLATINUM", min: 450 }, { name: "DIAMOND", min: 700 },
+      { name: "HEROIC", min: 1000 }, { name: "GRANDMASTER", min: 1500 },
+    ];
+
+    function getRankName(rp) {
+      let r = RANKS[0].name;
+      for (const tier of RANKS) if (rp >= tier.min) r = tier.name;
+      return r;
+    }
+
+    function loadAccounts() {
+      try { return JSON.parse(safeStore.get(ACCOUNTS_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function saveAccounts(accs) {
+      try { safeStore.set(ACCOUNTS_KEY, JSON.stringify(accs)); } catch (e) {}
+    }
+    function loadGuest() {
+      try { return JSON.parse(safeStore.get(GUEST_KEY) || "null"); } catch (e) { return null; }
+    }
+    function saveGuest(g) {
+      try { safeStore.set(GUEST_KEY, JSON.stringify(g)); } catch (e) {}
+    }
+
+    let accounts = loadAccounts();
+    let currentUser = null;
+    let isUpgradingGuest = false;
+    let pendingRouteAfterUpgrade = null;
+
+    function createProfileObj(mobile, username, password, isGuest = false) {
+      const uid = isGuest
+        ? "GUEST-" + String(100000 + Math.floor(Math.random() * 899999))
+        : String(10000000 + Math.floor(Math.random() * 89999999));
+      return {
+        uid, mobile, username, password, isGuest,
+        rp: 50, matches: 0, wins: 0, highScore: 0, bestCombo: 0, wallet: isGuest ? 25 : 50,
+        unlockedSkins: ["cyber"], selectedSkin: "cyber", history: [],
+        settings: { sensitivity: 1.3, showFps: true, sfx: true, vibration: true },
+        missions: { coinsCaught: 0, maxComboHit: 0, dashesUsed: 0, battleWins: 0, claimed: [] },
+        daily: { streak: 0, lastClaim: "" },
+        guestDaily: { date: todayStr(), count: 0 },
+        lastFreeSpin: "",
+      };
+    }
+
+    function ensureGuestDaily(u) {
+      if (!u.guestDaily || u.guestDaily.date !== todayStr()) {
+        u.guestDaily = { date: todayStr(), count: 0 };
+      }
+      return Math.max(0, GUEST_MAX_DAILY_MATCHES - u.guestDaily.count);
+    }
+
+    function addCoinsSafe(amount) {
+      if (!currentUser) return { added: 0, capped: false };
+      if (currentUser.isGuest) {
+        const before = currentUser.wallet;
+        currentUser.wallet = Math.min(GUEST_MAX_WALLET, currentUser.wallet + amount);
+        return { added: currentUser.wallet - before, capped: before + amount > GUEST_MAX_WALLET };
+      }
+      currentUser.wallet += amount;
+      return { added: amount, capped: false };
+    }
+
+    function saveCurrentUser() {
+      if (!currentUser) return;
+      if (currentUser.isGuest) {
+        saveGuest(currentUser);
+        return;
+      }
+      accounts[currentUser.mobile] = currentUser;
+      saveAccounts(accounts);
+      cloudPut(`leaderboard/${currentUser.uid}`, {
+        uid: currentUser.uid, username: currentUser.username,
+        highScore: currentUser.highScore, rp: currentUser.rp,
+      });
+    }
+
+    function restoreSession() {
+      const ses = safeStore.get(SESSION_KEY);
+      if (ses === "__GUEST__") {
+        const g = loadGuest();
+        if (g) { currentUser = g; ensureGuestDaily(currentUser); return true; }
+      } else if (ses && accounts[ses]) {
+        currentUser = accounts[ses];
+        return true;
+      }
+      return false;
+    }
+
+    // Lock Modal for Guest Limitations
+    const modalLock = document.getElementById("modal-lock");
+    function openGuestLockModal(title, customMsg, routeOnSuccess = null) {
+      pendingRouteAfterUpgrade = routeOnSuccess;
+      document.getElementById("lock-title").textContent = title;
+      document.getElementById("lock-msg").textContent = customMsg;
+      modalLock.classList.add("open");
+    }
+
+    document.getElementById("btn-lock-cancel").onclick = () => {
+      modalLock.classList.remove("open");
+      pendingRouteAfterUpgrade = null;
+    };
+
+    function openRegisterFromGuest() {
+      modalLock.classList.remove("open");
+      isUpgradingGuest = true;
+      openAuthScreen("reg");
+    }
+
+    document.getElementById("btn-lock-register").onclick = openRegisterFromGuest;
+    document.getElementById("btn-prof-upgrade").onclick = () => { pendingRouteAfterUpgrade = null; openRegisterFromGuest(); };
+    document.getElementById("menu-guest-banner").onclick = () => { pendingRouteAfterUpgrade = null; openRegisterFromGuest(); };
+
+    // 4-Tab Auth Switcher
+    const authForms = {
+      reg: document.getElementById("form-reg"),
+      log: document.getElementById("form-log"),
+      guest: document.getElementById("form-guest"),
+      otp: document.getElementById("form-otp"),
+    };
+    const authTabs = {
+      reg: document.getElementById("tab-reg"),
+      log: document.getElementById("tab-log"),
+      guest: document.getElementById("tab-guest"),
+      otp: document.getElementById("tab-otp"),
+    };
+    function switchAuthTab(key) {
+      Object.keys(authForms).forEach((k) => {
+        authForms[k].style.display = k === key ? "block" : "none";
+        authTabs[k].classList.toggle("active", k === key);
+      });
+    }
+    authTabs.reg.onclick = () => switchAuthTab("reg");
+    authTabs.log.onclick = () => switchAuthTab("log");
+    authTabs.guest.onclick = () => switchAuthTab("guest");
+    authTabs.otp.onclick = () => switchAuthTab("otp");
+    document.getElementById("btn-quick-guest-tab").onclick = () => switchAuthTab("guest");
+
+    function openAuthScreen(defaultTab = "reg") {
+      state = "AUTH";
+      switchAuthTab(defaultTab);
+      const upgrading = isUpgradingGuest && currentUser && currentUser.isGuest;
+      document.getElementById("upgrade-note").style.display = upgrading ? "block" : "none";
+      document.getElementById("tab-guest").style.display = upgrading ? "none" : "block";
+      document.getElementById("btn-quick-guest-tab").style.display = upgrading ? "none" : "block";
+      document.getElementById("back-guest-wrap").style.display = upgrading ? "block" : "none";
+      if (upgrading) {
+        document.getElementById("reg-user").value = currentUser.username;
+      } else {
+        const prevG = loadGuest();
+        if (prevG) document.getElementById("guest-name").value = prevG.username;
+      }
+      showScreen("auth");
+    }
+
+    document.getElementById("btn-back-guest").onclick = () => {
+      isUpgradingGuest = false;
+      pendingRouteAfterUpgrade = null;
+      enterMainMenu();
+    };
+
+    // Create / Login Guest ID
+    document.getElementById("btn-do-guest").onclick = () => {
+      const gName = document.getElementById("guest-name").value.trim();
+      if (gName.length < 2) return showToast("Guest Name kam se kam 2 akshar no lakho!", "#ff8c38");
+
+      let existingGuest = loadGuest();
+      if (existingGuest) {
+        currentUser = existingGuest;
+        ensureGuestDaily(currentUser);
+        showToast(`Guest ID Resumed: ${currentUser.uid}`, "#ff8c38", 3500);
+      } else {
+        currentUser = createProfileObj("", gName, "", true);
+        showToast(`Guest ID Created: ${currentUser.uid} (5 Solo/Day Limit)`, "#ff8c38", 3800);
+      }
+      saveGuest(currentUser);
+      safeStore.set(SESSION_KEY, "__GUEST__");
+      isUpgradingGuest = false;
+      enterMainMenu();
+    };
+
+    // Mobile Registration (with Guest ID data migration + 50 bonus coins)
+    document.getElementById("btn-do-reg").onclick = () => {
+      const mob = document.getElementById("reg-mobile").value.trim();
+      const usr = document.getElementById("reg-user").value.trim();
+      const pwd = document.getElementById("reg-pass").value.trim();
+      if (!/^\d{10}$/.test(mob)) return showToast("Sacho 10-digit Mobile Number nakho!", "#ff4b5c");
+      if (usr.length < 3) return showToast("Username kam se kam 3 akshar no rakho!", "#ff4b5c");
+      if (pwd.length < 4) return showToast("Password kam se kam 4 akshar no rakho!", "#ff4b5c");
+      if (accounts[mob]) return showToast("Aa Mobile Number already registered che! Login karo.", "#ffd700");
+
+      const newAcc = createProfileObj(mob, usr, pwd, false);
+
+      if (isUpgradingGuest && currentUser && currentUser.isGuest) {
+        newAcc.highScore = currentUser.highScore;
+        newAcc.bestCombo = currentUser.bestCombo;
+        newAcc.wallet = currentUser.wallet + 50;
+        newAcc.matches = currentUser.matches;
+        newAcc.unlockedSkins = [...new Set([...newAcc.unlockedSkins, ...currentUser.unlockedSkins])];
+        newAcc.selectedSkin = currentUser.selectedSkin;
+        newAcc.history = currentUser.history;
+        newAcc.settings = currentUser.settings;
+        newAcc.missions = currentUser.missions;
+        safeStore.remove(GUEST_KEY);
+      }
+
+      currentUser = newAcc;
+      isUpgradingGuest = false;
+      saveCurrentUser();
+      safeStore.set(SESSION_KEY, mob);
+      showToast(`Account Verified! Permanent UID: ${currentUser.uid}`, "#3ceb8c", 4200);
+
+      const nextRoute = pendingRouteAfterUpgrade;
+      pendingRouteAfterUpgrade = null;
+      enterMainMenu();
+      if (nextRoute === "arena") showScreen("arena");
+      else if (nextRoute === "rewards") { renderRewards(); showScreen("rewards"); }
+      else if (nextRoute === "shop") { renderShop(); showScreen("shop"); }
+    };
+
+    document.getElementById("btn-do-log").onclick = () => {
+      const mob = document.getElementById("log-mobile").value.trim();
+      const pwd = document.getElementById("log-pass").value.trim();
+      const acc = accounts[mob];
+      if (!acc) return showToast("Account nathi malyu! Pehla Register karo.", "#ff4b5c");
+      if (acc.password !== pwd) return showToast("Khotu Password! Forgot OTP thi reset karo.", "#ff4b5c");
+      currentUser = acc;
+      currentUser.isGuest = false;
+      isUpgradingGuest = false;
+      safeStore.set(SESSION_KEY, mob);
+      showToast(`Welcome back, ${acc.username}!`, "#3ceb8c");
+      enterMainMenu();
+    };
+
+    let activeOtp = null, otpTargetMobile = null;
+    document.getElementById("btn-send-otp").onclick = () => {
+      const mob = document.getElementById("otp-mobile").value.trim();
+      if (!accounts[mob]) return showToast("Aa Mobile Number registered nathi!", "#ff4b5c");
+      activeOtp = String(100000 + Math.floor(Math.random() * 899999));
+      otpTargetMobile = mob;
+      document.getElementById("otp-step2").style.display = "block";
+      showToast(`SMS OTP (${mob}): ${activeOtp}`, "#ffd700", 8000);
+    };
+
+    document.getElementById("btn-reset-pass").onclick = () => {
+      const code = document.getElementById("otp-code").value.trim();
+      const np = document.getElementById("otp-newpass").value.trim();
+      if (!activeOtp || code !== activeOtp) return showToast("Khotu OTP! Farithi check karo.", "#ff4b5c");
+      if (np.length < 4) return showToast("Navo Password kam se kam 4 akshar no rakho!", "#ff4b5c");
+      accounts[otpTargetMobile].password = np;
+      saveAccounts(accounts);
+      activeOtp = null;
+      document.getElementById("otp-step2").style.display = "none";
+      showToast("Password successfully reset! Have Login karo.", "#3ceb8c");
+      switchAuthTab("log");
+    };
+
+    // ===== AUDIO SYNTH & HAPTICS =====
+    let audioCtx = null;
+    function ensureAudio() {
+      try {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      } catch (e) {}
+    }
+    function playTone(f1, f2, dur, type = "sine", vol = 0.13) {
+      if (!currentUser || !currentUser.settings.sfx) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(f1, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, f2), now + dur);
+        g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + dur);
+      } catch (e) {}
+    }
+    function playSfx(name, comboCnt = 0) {
+      const p = Math.min(400, comboCnt * 22);
+      if (name === "coin") playTone(580 + p, 980 + p, 0.09, "sine", 0.12);
+      else if (name === "gem") playTone(880 + p, 1650, 0.14, "triangle", 0.15);
+      else if (name === "power") playTone(440, 1280, 0.22, "square", 0.10);
+      else if (name === "dash") playTone(260, 1150, 0.18, "sawtooth", 0.13);
+      else if (name === "bomb") playTone(160, 38, 0.28, "sawtooth", 0.20);
+      else if (name === "shield") playTone(560, 290, 0.18, "square", 0.12);
+      else if (name === "buy") playTone(520, 1080, 0.16, "triangle", 0.15);
+      else if (name === "win") { playTone(523, 659, 0.15, "triangle", 0.16); setTimeout(() => playTone(659, 1046, 0.28, "triangle", 0.18), 140); }
+    }
+    const vibrate = (pat) => { if (currentUser && currentUser.settings.vibration && navigator.vibrate) navigator.vibrate(pat); };
+
+    // ===== CANVAS & GAMEPLAY ENGINE =====
+    const stageWrap = document.getElementById("stage-wrap");
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d", { alpha: false }) || canvas.getContext("2d");
+    let W = 400, H = 640, DPR = 1;
+
+    function rRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    const player = { x: 200, y: 580, w: 96, h: 18, vx: 0, tilt: 0, trail: [] };
+    let state = "SPLASH", previousScreen = "menu";
+    let items = [], particles = [], popups = [], shockwaves = [], lasers = [], stars = [];
+    let score = 0, runCoins = 0, lives = 3, combo = 0, maxCombo = 0;
+    let spawnTimer = 0, magnetTimer = 0, slowmoTimer = 0, shieldActive = false;
+    let dashEnergy = 45, dashInvuln = 0, dashMagnet = 0;
+    let bossActive = false, bossTimer = 0, nextBossScore = 80;
+    let shakeTimer = 0, redFlash = 0, animTime = 0, currentZoneIdx = 0;
+
+    let battle = { active: false, type: "solo", mode: "1v1", timer: 45, roomId: null, myTeam: "A", teamA: [], teamB: [], syncAcc: 0 };
+
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      const rawW = rect.width > 50 ? rect.width : Math.min(window.innerWidth || 400, 480);
+      const rawH = rect.height > 100 ? rect.height : Math.max(420, (window.innerHeight || 680) - 44);
+      W = Math.floor(rawW); H = Math.floor(rawH);
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      player.y = H - 54;
+      player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x));
+    }
+    function initStars() {
+      stars = Array.from({ length: 54 }, () => ({
+        x: Math.random() * W, y: Math.random() * H, r: Math.random() < 0.6 ? 1.2 : 2.2,
+        speed: 35 + Math.random() * 115, alpha: 0.45 + Math.random() * 0.55,
+      }));
+    }
+    resizeCanvas(); initStars();
+    window.addEventListener("resize", () => { resizeCanvas(); initStars(); });
+
+    const getMultiplier = (c) => (c >= 15 ? 5 : c >= 10 ? 3 : c >= 5 ? 2 : 1);
+    function getSkinColor(skinId, t) {
+      if (skinId === "rgb") {
+        const h = (t * 140) % 360;
+        return { main: `hsl(${h},95%,58%)`, border: `hsl(${(h + 40) % 360},95%,42%)` };
+      }
+      const f = SKINS.find((s) => s.id === skinId) || SKINS[0];
+      return { main: f.main, border: f.border };
+    }
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, s = 70 + Math.random() * 220;
+        particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: 0.3 + Math.random() * 0.25, maxLife: 0.55, r: 2 + Math.random() * 2.2, color });
+      }
+    }
+    function spawnPopup(text, x, y, color = "#fff") {
+      popups.push({ text, x: Math.max(48, Math.min(W - 48, x)), y, color, life: 0.7 });
+    }
+
+    function triggerDash() {
+      if (state !== "PLAYING" || dashEnergy < 100) return;
+      dashEnergy = 0; dashInvuln = 0.55; dashMagnet = 0.45;
+      currentUser.missions.dashesUsed += 1;
+      let dir = keys.left ? -1 : keys.right ? 1 : Math.abs(player.vx) > 25 ? Math.sign(player.vx) : (player.x > W / 2 ? -1 : 1);
+      const oldX = player.x;
+      player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x + dir * 125 * currentUser.settings.sensitivity));
+      for (let i = 0; i < 6; i++) player.trail.push({ x: oldX + (player.x - oldX) * (i / 5), alpha: 0.65 });
+      shockwaves.push({ x: player.x, y: player.y, r: 16, maxR: 130, color: "#00e5ff", life: 0.35 });
+      spawnParticles(player.x, player.y, "#00e5ff", 16);
+      spawnPopup("HYPER-DASH!", player.x, player.y - 24, "#00e5ff");
+      playSfx("dash"); vibrate([22, 18, 30]);
+    }
+
+    function spawnItem() {
+      const baseSpeed = Math.min(620, 270 + score * 2.0);
+      if (bossActive) {
+        if (Math.random() < 0.3) items.push({ x: 24 + Math.random() * (W - 48), y: -24, r: 15, kind: "gem", speed: baseSpeed * 1.05 });
+        else {
+          const mx = 26 + Math.random() * (W - 52);
+          lasers.push({ x: mx, life: 0.45 });
+          items.push({ x: mx, y: -46, r: 17, kind: "bomb", speed: baseSpeed * 1.38 });
+        }
+        return;
+      }
+      const roll = Math.random();
+      const bombChance = Math.min(0.24, 0.11 + score * 0.0009);
+      let kind = "coin", r = 14, speed = baseSpeed + (Math.random() * 65 - 20);
+      if (roll < bombChance) { kind = "bomb"; r = 16; speed = baseSpeed + 35 + Math.random() * 80; }
+      else if (roll < bombChance + 0.085) { kind = "gem"; r = 14; speed = baseSpeed + 80; }
+      else if (roll < bombChance + 0.135) { kind = ["magnet", "shield", "slowmo"][Math.floor(Math.random() * 3)]; r = 16; speed = baseSpeed * 0.88; }
+      items.push({ x: 24 + Math.random() * (W - 48), y: -r * 2, r, kind, speed });
+    }
+
+    const screenEls = {
+      auth: document.getElementById("screen-auth"),
+      menu: document.getElementById("screen-menu"),
+      profile: document.getElementById("screen-profile"),
+      arena: document.getElementById("screen-arena"),
+      matchmaking: document.getElementById("screen-matchmaking"),
+      room: document.getElementById("screen-room"),
+      rewards: document.getElementById("screen-rewards"),
+      leaderboard: document.getElementById("screen-leaderboard"),
+      shop: document.getElementById("screen-shop"),
+      missions: document.getElementById("screen-missions"),
+      history: document.getElementById("screen-history"),
+      settings: document.getElementById("screen-settings"),
+      pause: document.getElementById("screen-pause"),
+      gameover: document.getElementById("screen-gameover"),
+    };
+    const hudEl = document.getElementById("hud");
+    const battleHud = document.getElementById("battle-hud");
+    const dashWrap = document.getElementById("dash-wrap");
+    const btnDash = document.getElementById("btn-dash");
+    const dashPct = document.getElementById("dash-pct");
+    const fpsBadge = document.getElementById("fps-badge");
+    const bossBanner = document.getElementById("boss-banner");
+
+    function showScreen(name) {
+      Object.values(screenEls).forEach((el) => el.classList.remove("active"));
+      if (name && screenEls[name]) screenEls[name].classList.add("active");
+      hudEl.style.display = state === "PLAYING" ? "flex" : "none";
+      dashWrap.style.display = state === "PLAYING" ? "flex" : "none";
+      battleHud.style.display = (state === "PLAYING" && battle.active) ? "flex" : "none";
+      document.getElementById("hud-lives").style.display = battle.active ? "none" : "flex";
+    }
+
+    function enterMainMenu() {
+      state = "MENU";
+      stopRoomPolling();
+      updateMenuUI();
+      syncSettingsUI();
+      showScreen("menu");
+    }
+
+    function updateMenuUI() {
+      if (!currentUser) return;
+      const isG = !!currentUser.isGuest;
+      document.getElementById("menu-avatar").textContent = currentUser.username[0].toUpperCase();
+      document.getElementById("menu-username").textContent = currentUser.username;
+      document.getElementById("menu-uid").textContent = isG ? `ID: ${currentUser.uid} (Temp)` : `UID: ${currentUser.uid}`;
+
+      const rankEl = document.getElementById("menu-rank");
+      rankEl.textContent = isG ? "GUEST ID" : getRankName(currentUser.rp);
+      rankEl.className = isG ? "rank-tag guest" : "rank-tag";
+
+      const leftToday = isG ? ensureGuestDaily(currentUser) : 99;
+      document.getElementById("menu-guest-banner").style.display = isG ? "block" : "none";
+      document.getElementById("gb-matches").textContent = `${leftToday}/${GUEST_MAX_DAILY_MATCHES}`;
+      document.getElementById("btn-play-solo").textContent = isG
+        ? `PLAY SOLO ARCADE (${leftToday}/${GUEST_MAX_DAILY_MATCHES} LEFT)`
+        : "PLAY SOLO ARCADE";
+
+      document.getElementById("lock-arena").style.display = isG ? "inline-block" : "none";
+      document.getElementById("lock-rewards").style.display = isG ? "inline-block" : "none";
+
+      document.getElementById("menu-high").textContent = currentUser.highScore;
+      document.getElementById("menu-wallet-lbl").textContent = isG ? `WALLET (MAX ${GUEST_MAX_WALLET})` : "COIN WALLET";
+      document.getElementById("menu-wallet").textContent = isG ? `${currentUser.wallet}/${GUEST_MAX_WALLET}` : currentUser.wallet;
+      document.getElementById("shop-wallet").textContent = isG
+        ? `Guest Wallet: ${currentUser.wallet}/${GUEST_MAX_WALLET} Coins`
+        : `Wallet: ${currentUser.wallet} Coins`;
+    }
+
+    function updateHud() {
+      document.getElementById("hud-score").textContent = score;
+      const mult = getMultiplier(combo);
+      const ce = document.getElementById("hud-combo");
+      ce.textContent = mult === 5 ? "FEVER x5" : `Combo ${combo} (x${mult})`;
+      ce.className = mult === 5 ? "fever" : mult > 1 ? "hot" : "";
+      document.getElementById("hud-bar").className = mult === 5 ? "hud-bar fever" : "hud-bar";
+
+      if (battle.active) {
+        const sA = battle.teamA.reduce((a, p) => a + Math.floor(p.score), 0);
+        const sB = battle.teamB.reduce((a, p) => a + Math.floor(p.score), 0);
+        document.getElementById("bh-a").textContent = `TEAM A: ${sA}`;
+        document.getElementById("bh-b").textContent = `TEAM B: ${sB}`;
+        document.getElementById("bh-time").textContent = `${Math.ceil(battle.timer)}s`;
+      } else {
+        document.querySelectorAll("#hud-lives .life-dot").forEach((d, idx) => d.classList.toggle("off", idx >= lives));
+      }
+
+      const z = ZONES[currentZoneIdx];
+      const zp = document.getElementById("zone-pill");
+      zp.textContent = battle.active ? `${battle.mode.toUpperCase()} BATTLE` : (bossActive ? "METEOR BOSS WAVE!" : z.name);
+      zp.style.color = bossActive ? "#ff4b5c" : z.accent;
+
+      let html = "";
+      if (magnetTimer > 0) html += `<span class="p-chip" style="color:#c887ff">MAG ${magnetTimer.toFixed(1)}s</span>`;
+      if (slowmoTimer > 0) html += `<span class="p-chip" style="color:#5ab9ff">SLOW ${slowmoTimer.toFixed(1)}s</span>`;
+      if (shieldActive) html += `<span class="p-chip" style="color:#3ceb8c">SHIELD</span>`;
+      document.getElementById("power-bars").innerHTML = html;
+
+      const pct = Math.min(100, Math.floor(dashEnergy));
+      dashPct.textContent = pct >= 100 ? "READY" : `${pct}%`;
+      btnDash.classList.toggle("ready", pct >= 100);
+    }
+
+    function launchMatch(isBattle, config = null) {
+      if (!isBattle && currentUser.isGuest) {
+        const left = ensureGuestDaily(currentUser);
+        if (left <= 0) {
+          return openGuestLockModal(
+            "DAILY GUEST LIMIT OVER (5/5)",
+            "Guest ID ma roj ni 5 Solo Matches ni maryada puri thai gai che! Unlimited Solo, Online 1v1/2v2/3v3 & Custom Room mate Mobile Register karo."
+          );
+        }
+        currentUser.guestDaily.count += 1;
+        saveCurrentUser();
+      }
+
+      ensureAudio(); resizeCanvas();
+      player.x = W / 2; player.y = H - 54; player.vx = 0; player.tilt = 0; player.trail = [];
+      items = []; particles = []; popups = []; shockwaves = []; lasers = [];
+      score = 0; runCoins = 0; lives = 3; combo = 0; maxCombo = 0;
+      spawnTimer = 0.2; magnetTimer = 0; slowmoTimer = 0; shieldActive = false;
+      dashEnergy = 50; dashInvuln = 0; dashMagnet = 0;
+      bossActive = false; bossTimer = 0; nextBossScore = 80; currentZoneIdx = 0;
+      shakeTimer = 0; redFlash = 0; bossBanner.style.display = "none";
+
+      if (isBattle && config) {
+        battle = { ...config, active: true, timer: 45, syncAcc: 0 };
+      } else {
+        battle = { active: false, type: "solo", mode: "solo", timer: 0, roomId: null, myTeam: "A", teamA: [], teamB: [], syncAcc: 0 };
+      }
+
+      state = "PLAYING";
+      showScreen(null);
+      spawnItem();
+      updateHud();
+    }
+
+    function finishMatch() {
+      state = "GAMEOVER";
+      bossBanner.style.display = "none";
+      currentUser.matches += 1;
+      const now = new Date();
+      const tStr = `${String(now.getDate()).padStart(2,"0")}/${String(now.getMonth()+1).padStart(2,"0")} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+
+      const goTitle = document.getElementById("go-title");
+      const goBadge = document.getElementById("go-badge");
+      const goScore = document.getElementById("go-score");
+      const goSub = document.getElementById("go-sub");
+      const goStats = document.getElementById("go-stats");
+
+      if (battle.active) {
+        const sA = battle.teamA.reduce((a, p) => a + Math.floor(p.score), 0);
+        const sB = battle.teamB.reduce((a, p) => a + Math.floor(p.score), 0);
+        const myTeamScore = battle.myTeam === "A" ? sA : sB;
+        const oppScore = battle.myTeam === "A" ? sB : sA;
+        const won = myTeamScore >= oppScore;
+
+        const allPlayers = [...battle.teamA, ...battle.teamB].sort((x, y) => y.score - x.score);
+        const mvp = allPlayers[0];
+
+        const rpGain = won ? 35 : 10;
+        const coinBonus = won ? 40 : 15;
+        if (won) { currentUser.wins += 1; currentUser.missions.battleWins += 1; playSfx("win"); }
+        else playSfx("bomb");
+
+        currentUser.rp += rpGain;
+        addCoinsSafe(runCoins + coinBonus);
+        if (score > currentUser.highScore) currentUser.highScore = score;
+        currentUser.history.unshift({ mode: `${battle.mode.toUpperCase()} ${won ? "WIN" : "LOSS"}`, score, time: tStr });
+        currentUser.history = currentUser.history.slice(0, 15);
+        saveCurrentUser();
+
+        goTitle.textContent = won ? "BOOYAH! VICTORY" : "DEFEAT";
+        goTitle.style.color = won ? "#ffd700" : "#ff4b5c";
+        goBadge.style.display = "block";
+        goBadge.textContent = `MVP: ${mvp.name} (${Math.floor(mvp.score)} pts)`;
+        goScore.textContent = `${sA} - ${sB}`;
+        goSub.textContent = `Team A vs Team B (${battle.mode.toUpperCase()})`;
+        goStats.innerHTML = `Your Score: ${score} • +${rpGain} RP (${getRankName(currentUser.rp)})<br>Coins Earned: +${runCoins + coinBonus}`;
+      } else {
+        const isNewHigh = score > currentUser.highScore;
+        if (isNewHigh) currentUser.highScore = score;
+        if (maxCombo > currentUser.bestCombo) currentUser.bestCombo = maxCombo;
+        const coinRes = addCoinsSafe(runCoins);
+        if (!currentUser.isGuest) currentUser.rp += Math.floor(score / 15);
+        currentUser.history.unshift({ mode: currentUser.isGuest ? "GUEST SOLO" : "SOLO", score, time: tStr });
+        currentUser.history = currentUser.history.slice(0, 15);
+        saveCurrentUser();
+
+        goTitle.textContent = "GAME OVER";
+        goTitle.style.color = "#ff4b5c";
+        goBadge.style.display = isNewHigh ? "block" : "none";
+        goBadge.textContent = "NEW HIGH SCORE RECORD!";
+        goScore.textContent = score;
+        goSub.textContent = `Highest Score: ${currentUser.highScore}`;
+
+        let extraLine = `Max Combo: ${maxCombo}x • Coins Added: +${coinRes.added}`;
+        if (currentUser.isGuest) {
+          const left = ensureGuestDaily(currentUser);
+          extraLine += `<br><span style="color:#ff8c38;">Guest Today Left: ${left}/${GUEST_MAX_DAILY_MATCHES}${coinRes.capped ? " • Wallet 150c Cap Full!" : ""}</span>`;
+        }
+        goStats.innerHTML = extraLine;
+      }
+      showScreen("gameover");
+    }
+
+    const BOT_NAMES = ["RAISTAR_99", "AJJU_OP", "GYAN_PRO", "DESI_KING", "SHADOW_X", "CYBER_V", "VIPER_IN", "ANKUSH_FF"];
+    let selectedRandMode = "1v1", selectedCustMode = "1v1";
+    let mmTimer = null, activeRoom = null, roomPollInterval = null;
+
+    document.getElementById("tab-rand").onclick = () => {
+      document.getElementById("tab-rand").classList.add("active");
+      document.getElementById("tab-cust").classList.remove("active");
+      document.getElementById("pane-rand").style.display = "block";
+      document.getElementById("pane-cust").style.display = "none";
+    };
+    document.getElementById("tab-cust").onclick = () => {
+      document.getElementById("tab-cust").classList.add("active");
+      document.getElementById("tab-rand").classList.remove("active");
+      document.getElementById("pane-cust").style.display = "block";
+      document.getElementById("pane-rand").style.display = "none";
+    };
+
+    document.querySelectorAll("[data-rmode]").forEach((el) => {
+      el.onclick = () => {
+        document.querySelectorAll("[data-rmode]").forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected"); selectedRandMode = el.dataset.rmode;
+      };
+    });
+    document.querySelectorAll("[data-cmode]").forEach((el) => {
+      el.onclick = () => {
+        document.querySelectorAll("[data-cmode]").forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected"); selectedCustMode = el.dataset.cmode;
+      };
+    });
+
+    function modeSizes(mode) { const [a, b] = mode.split("v").map(Number); return { a, b }; }
+
+    document.getElementById("btn-find-match").onclick = () => {
+      state = "MATCHMAKING";
+      const { a, b } = modeSizes(selectedRandMode);
+      document.getElementById("mm-mode-label").textContent = `ONLINE RANDOM • ${selectedRandMode.toUpperCase()}`;
+      document.getElementById("mm-status").textContent = `Searching ${a + b} players online...`;
+      showScreen("matchmaking");
+
+      let step = 1;
+      clearInterval(mmTimer);
+      mmTimer = setInterval(() => {
+        step++;
+        if (step === 2) document.getElementById("mm-status").textContent = `Players found (${Math.min(a + b - 1, 2)}/${a + b})...`;
+        if (step === 3) document.getElementById("mm-status").textContent = `All ${a + b} players locked! Starting...`;
+        if (step >= 4) {
+          clearInterval(mmTimer);
+          const pool = [...BOT_NAMES].sort(() => Math.random() - 0.5);
+          const teamA = [{ uid: currentUser.uid, name: currentUser.username, isMe: true, isBot: false, score: 0, rate: 0 }];
+          for (let i = 1; i < a; i++) teamA.push({ uid: "B" + i, name: pool.pop(), isMe: false, isBot: true, score: 0, rate: 1.6 + Math.random() * 1.6 });
+          const teamB = [];
+          for (let i = 0; i < b; i++) teamB.push({ uid: "E" + i, name: pool.pop(), isMe: false, isBot: true, score: 0, rate: 1.7 + Math.random() * 1.7 });
+          launchMatch(true, { type: "random", mode: selectedRandMode, roomId: null, myTeam: "A", teamA, teamB });
+        }
+      }, 650);
+    };
+
+    document.getElementById("btn-cancel-mm").onclick = () => { clearInterval(mmTimer); showScreen("arena"); };
+
+    function getLocalRooms() { try { return JSON.parse(safeStore.get(LOCAL_ROOMS_KEY) || "{}"); } catch (e) { return {}; } }
+    function saveLocalRoom(room) {
+      const all = getLocalRooms(); all[room.id] = room;
+      try { safeStore.set(LOCAL_ROOMS_KEY, JSON.stringify(all)); } catch (e) {}
+      cloudPut(`rooms/${room.id}`, room);
+    }
+
+    function stopRoomPolling() { clearInterval(roomPollInterval); roomPollInterval = null; }
+    function startRoomPolling() {
+      stopRoomPolling();
+      if (!FIREBASE_DB_URL || !activeRoom) return;
+      roomPollInterval = setInterval(async () => {
+        const remote = await cloudGet(`rooms/${activeRoom.id}`);
+        if (!remote) return;
+        activeRoom = remote; renderCustomRoom();
+        if (remote.started && state !== "PLAYING") {
+          stopRoomPolling();
+          const inA = (remote.teamA || []).some((p) => p && p.uid === currentUser.uid);
+          launchMatch(true, {
+            type: "custom", mode: remote.mode, roomId: remote.id, myTeam: inA ? "A" : "B",
+            teamA: (remote.teamA || []).filter(Boolean).map((p) => ({ ...p, isMe: p.uid === currentUser.uid, score: 0 })),
+            teamB: (remote.teamB || []).filter(Boolean).map((p) => ({ ...p, isMe: p.uid === currentUser.uid, score: 0 })),
+          });
+        }
+      }, 1400);
+    }
+
+    function renderCustomRoom() {
+      if (!activeRoom) return;
+      const { a, b } = modeSizes(activeRoom.mode);
+      document.getElementById("room-id-badge").textContent = `ROOM #${activeRoom.id} • ${activeRoom.mode.toUpperCase()}`;
+      document.getElementById("room-chat").textContent = activeRoom.lastChat || "Tap empty slot to switch team!";
+      document.getElementById("btn-start-room").style.display = activeRoom.hostUid === currentUser.uid ? "block" : "none";
+
+      const renderCol = (elId, arr, maxSlots, teamKey) => {
+        const el = document.getElementById(elId); el.innerHTML = "";
+        for (let i = 0; i < maxSlots; i++) {
+          const p = arr[i];
+          const div = document.createElement("div");
+          div.className = `slot ${p ? "filled" : ""}`;
+          div.innerHTML = p
+            ? `${p.name} ${p.uid === activeRoom.hostUid ? "[HOST]" : ""}<div style="font-size:9px;color:var(--cyan);">${p.isBot ? "PRO BOT" : "UID: " + p.uid}</div>`
+            : `<span style="color:var(--muted);">+ Empty Slot</span>`;
+          if (!p) {
+            div.onclick = () => {
+              activeRoom.teamA = activeRoom.teamA.filter((x) => x.uid !== currentUser.uid);
+              activeRoom.teamB = activeRoom.teamB.filter((x) => x.uid !== currentUser.uid);
+              const meObj = { uid: currentUser.uid, name: currentUser.username, isBot: false, score: 0, rate: 0 };
+              if (teamKey === "A" && activeRoom.teamA.length < a) activeRoom.teamA.push(meObj);
+              else if (teamKey === "B" && activeRoom.teamB.length < b) activeRoom.teamB.push(meObj);
+              saveLocalRoom(activeRoom); renderCustomRoom();
+            };
+          }
+          el.appendChild(div);
+        }
+      };
+      renderCol("slots-a", activeRoom.teamA, a, "A");
+      renderCol("slots-b", activeRoom.teamB, b, "B");
+    }
+
+    document.getElementById("btn-create-room").onclick = () => {
+      const id = String(100000 + Math.floor(Math.random() * 899999));
+      const pass = document.getElementById("cr-pass").value.trim();
+      activeRoom = {
+        id, pass, mode: selectedCustMode, hostUid: currentUser.uid, started: false,
+        lastChat: `${currentUser.username} created the Custom Room!`,
+        teamA: [{ uid: currentUser.uid, name: currentUser.username, isBot: false, score: 0, rate: 0 }],
+        teamB: [],
+      };
+      saveLocalRoom(activeRoom); renderCustomRoom(); startRoomPolling(); showScreen("room");
+      showToast(`Room #${id} Created! ID friend ne share karo.`, "#3ceb8c");
+    };
+
+    document.getElementById("btn-join-room").onclick = async () => {
+      const id = document.getElementById("jr-id").value.trim();
+      const pass = document.getElementById("jr-pass").value.trim();
+      if (!id) return showToast("Friend no 6-digit Room ID nakho!", "#ff4b5c");
+      let room = (await cloudGet(`rooms/${id}`)) || getLocalRooms()[id];
+      if (!room) return showToast("Room ID nathi malyo! (Live multi-phone mate Firebase URL set karo)", "#ff4b5c", 4200);
+      if (room.pass && room.pass !== pass) return showToast("Khotu Room Password!", "#ff4b5c");
+
+      room.teamA = room.teamA || []; room.teamB = room.teamB || [];
+      const { a, b } = modeSizes(room.mode);
+      const already = [...room.teamA, ...room.teamB].some((p) => p.uid === currentUser.uid);
+      if (!already) {
+        const me = { uid: currentUser.uid, name: currentUser.username, isBot: false, score: 0, rate: 0 };
+        if (room.teamB.length < b) room.teamB.push(me);
+        else if (room.teamA.length < a) room.teamA.push(me);
+        else return showToast("Room full thai gayo che!", "#ff4b5c");
+      }
+      room.lastChat = `${currentUser.username} joined the room!`;
+      activeRoom = room; saveLocalRoom(activeRoom); renderCustomRoom(); startRoomPolling(); showScreen("room");
+    };
+
+    document.getElementById("btn-add-bot").onclick = () => {
+      if (!activeRoom) return;
+      const { a, b } = modeSizes(activeRoom.mode);
+      const bot = { uid: "BOT" + Math.floor(Math.random() * 999), name: BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)], isBot: true, score: 0, rate: 1.7 + Math.random() * 1.6 };
+      if (activeRoom.teamB.length < b) activeRoom.teamB.push(bot);
+      else if (activeRoom.teamA.length < a) activeRoom.teamA.push(bot);
+      else return showToast("Badha slots full che!", "#ffd700");
+      saveLocalRoom(activeRoom); renderCustomRoom();
+    };
+
+    document.querySelectorAll(".emote-btn").forEach((b) => {
+      b.onclick = () => {
+        if (!activeRoom) return;
+        activeRoom.lastChat = `${currentUser.username}: "${b.dataset.em}"`;
+        saveLocalRoom(activeRoom); renderCustomRoom(); playSfx("coin");
+      };
+    });
+
+    document.getElementById("btn-copy-room").onclick = () => {
+      if (activeRoom && navigator.clipboard) navigator.clipboard.writeText(activeRoom.id).catch(() => {});
+      showToast(`Room ID ${activeRoom.id} copied!`, "#00e5ff");
+    };
+    document.getElementById("btn-leave-room").onclick = () => { stopRoomPolling(); activeRoom = null; showScreen("arena"); };
+
+    document.getElementById("btn-start-room").onclick = () => {
+      if (!activeRoom) return;
+      if (activeRoom.teamA.length === 0 || activeRoom.teamB.length === 0) {
+        return showToast("Banne team ma kam se kam 1 player ke Bot rakho!", "#ffd700");
+      }
+      activeRoom.started = true; saveLocalRoom(activeRoom); stopRoomPolling();
+      const inA = activeRoom.teamA.some((p) => p.uid === currentUser.uid);
+      launchMatch(true, {
+        type: "custom", mode: activeRoom.mode, roomId: activeRoom.id, myTeam: inA ? "A" : "B",
+        teamA: activeRoom.teamA.map((p) => ({ ...p, isMe: p.uid === currentUser.uid, score: 0 })),
+        teamB: activeRoom.teamB.map((p) => ({ ...p, isMe: p.uid === currentUser.uid, score: 0 })),
+      });
+    };
+
+    const DAY_REWARDS = [20, 35, 50, 75, 100, 150, 250];
+    const WHEEL_SLICES = [
+      { label: "+15c", val: 15, col: "#25408f" }, { label: "+50c", val: 50, col: "#7b2cbf" },
+      { label: "+25c", val: 25, col: "#0077b6" }, { label: "150c!", val: 150, col: "#d97706" },
+      { label: "+10c", val: 10, col: "#1e3a5f" }, { label: "+100c", val: 100, col: "#168a5c" },
+      { label: "FREE", val: 0, col: "#c92a49" },   { label: "+35c", val: 35, col: "#4338ca" },
+    ];
+    let wheelAngle = 0, isSpinning = false;
+
+    function drawWheel() {
+      const wc = document.getElementById("wheel-canvas"), wctx = wc.getContext("2d");
+      const cx = wc.width / 2, cy = wc.height / 2, rad = cx - 6;
+      const step = (Math.PI * 2) / WHEEL_SLICES.length;
+      wctx.clearRect(0, 0, wc.width, wc.height);
+      WHEEL_SLICES.forEach((sl, i) => {
+        const a0 = wheelAngle + i * step - Math.PI / 2, a1 = a0 + step;
+        wctx.beginPath(); wctx.moveTo(cx, cy); wctx.arc(cx, cy, rad, a0, a1); wctx.closePath();
+        wctx.fillStyle = sl.col; wctx.fill();
+        wctx.strokeStyle = "#080c22"; wctx.lineWidth = 2; wctx.stroke();
+        wctx.save(); wctx.translate(cx, cy); wctx.rotate(a0 + step / 2);
+        wctx.fillStyle = "#fff"; wctx.font = "900 12px system-ui"; wctx.textAlign = "right";
+        wctx.fillText(sl.label, rad - 12, 4); wctx.restore();
+      });
+      wctx.beginPath(); wctx.arc(cx, cy, 18, 0, Math.PI * 2);
+      wctx.fillStyle = "#ffd700"; wctx.fill();
+      wctx.strokeStyle = "#080c22"; wctx.lineWidth = 3; wctx.stroke();
+    }
+
+    function renderRewards() {
+      const today = todayStr();
+      const canClaim = currentUser.daily.lastClaim !== today;
+      const nextDayIdx = currentUser.daily.streak % 7;
+      document.getElementById("streak-lbl").textContent = `Streak: ${currentUser.daily.streak} Days`;
+
+      const grid = document.getElementById("days-grid"); grid.innerHTML = "";
+      DAY_REWARDS.forEach((rw, i) => {
+        const box = document.createElement("div");
+        const isClaimed = i < nextDayIdx || (!canClaim && i === nextDayIdx);
+        const isToday = canClaim && i === nextDayIdx;
+        box.className = `day-box ${isClaimed ? "claimed" : isToday ? "today" : ""}`;
+        box.innerHTML = `Day ${i + 1}<br><span style="font-size:12px;">+${rw}c</span>`;
+        if (isToday) {
+          box.onclick = () => {
+            currentUser.wallet += rw; currentUser.daily.streak += 1; currentUser.daily.lastClaim = today;
+            saveCurrentUser(); updateMenuUI(); renderRewards(); playSfx("win"); vibrate([25, 20, 40]);
+            showToast(`Day ${i + 1} Reward Claimed: +${rw} Coins!`, "#ffd700");
+          };
+        }
+        grid.appendChild(box);
+      });
+      const freeAvail = currentUser.lastFreeSpin !== today;
+      document.getElementById("btn-spin").textContent = freeAvail ? "FREE DAILY SPIN" : "SPIN NOW (25 Coins)";
+      drawWheel();
+    }
+
+    document.getElementById("btn-spin").onclick = () => {
+      if (isSpinning) return;
+      const today = todayStr(), freeAvail = currentUser.lastFreeSpin !== today;
+      if (!freeAvail) {
+        if (currentUser.wallet < 25) return showToast("Spin mate 25 Coins joiye!", "#ff4b5c");
+        currentUser.wallet -= 25;
+      } else currentUser.lastFreeSpin = today;
+      saveCurrentUser(); updateMenuUI();
+      isSpinning = true;
+      const startAng = wheelAngle, spinDelta = Math.PI * 10 + Math.random() * Math.PI * 2;
+      const startTime = performance.now(), dur = 3200;
+      function animWheel(now) {
+        const t = Math.min(1, (now - startTime) / dur);
+        wheelAngle = startAng + spinDelta * (1 - Math.pow(1 - t, 3));
+        drawWheel();
+        if (t < 1) requestAnimationFrame(animWheel);
+        else {
+          isSpinning = false;
+          const step = (Math.PI * 2) / WHEEL_SLICES.length;
+          const norm = ((Math.PI * 2) - (wheelAngle % (Math.PI * 2))) % (Math.PI * 2);
+          const prize = WHEEL_SLICES[Math.floor(norm / step) % WHEEL_SLICES.length];
+          if (prize.val === 0) { currentUser.lastFreeSpin = ""; showToast("FREE SPIN WON! Farithi ghumavo!", "#00e5ff"); }
+          else { currentUser.wallet += prize.val; showToast(`JACKPOT! Tame +${prize.val} Coins jitya!`, "#ffd700"); }
+          playSfx("win"); vibrate([30, 25, 50]); saveCurrentUser(); updateMenuUI(); renderRewards();
+        }
+      }
+      requestAnimationFrame(animWheel);
+    };
+
+    const SEED_PLAYERS = [
+      { uid: "88412031", username: "YURAJ_KING", rp: 1620, highScore: 420 },
+      { uid: "74920118", username: "RAISTAR_OP", rp: 1340, highScore: 365 },
+      { uid: "63819204", username: "GUJJU_PRO", rp: 1120, highScore: 310 },
+      { uid: "55102938", username: "CYBER_DEV", rp: 890, highScore: 260 },
+      { uid: "49182736", username: "SHADOW_FF", rp: 710, highScore: 215 },
+      { uid: "38192041", username: "NEON_BLITZ", rp: 540, highScore: 175 },
+      { uid: "27193845", username: "SURAT_BOSS", rp: 380, highScore: 140 },
+      { uid: "19283746", username: "VALSAD_99", rp: 260, highScore: 105 },
+      { uid: "15243647", username: "PRO_GAMER", rp: 150, highScore: 80 },
+    ];
+
+    async function renderLeaderboard() {
+      const body = document.getElementById("lb-body");
+      document.getElementById("lb-guest-banner").style.display = currentUser.isGuest ? "block" : "none";
+      body.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--cyan);padding:16px;">Loading Top 10...</td></tr>`;
+      const map = {};
+      SEED_PLAYERS.forEach((p) => (map[p.uid] = p));
+      Object.values(accounts).forEach((a) => (map[a.uid] = { uid: a.uid, username: a.username, rp: a.rp, highScore: a.highScore }));
+      const remote = await cloudGet("leaderboard");
+      if (remote) Object.values(remote).forEach((r) => { if (r && r.uid) map[r.uid] = r; });
+
+      const top10 = Object.values(map).sort((a, b) => b.highScore - a.highScore).slice(0, 10);
+      body.innerHTML = top10.map((p, i) => {
+        const isMe = currentUser && !currentUser.isGuest && p.uid === currentUser.uid;
+        return `<tr style="${isMe ? "background:rgba(0,229,255,0.14);" : ""}">
+          <td style="font-weight:900;color:${i < 3 ? "var(--gold)" : "#fff"};">#${i + 1}</td>
+          <td style="font-weight:800;color:${isMe ? "var(--cyan)" : "#fff"};">${p.username}<div style="font-size:9px;color:var(--muted);">UID: ${p.uid}</div></td>
+          <td style="font-size:10px;color:var(--gold);font-weight:800;">${getRankName(p.rp || 0)}</td>
+          <td style="font-weight:900;color:var(--green);">${p.highScore}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    const MISSION_DEFS = [
+      { id: "m_c", title: "Catch 40 Total Coins", goal: 40, reward: 30, key: "coinsCaught" },
+      { id: "m_k", title: "Reach 10x Combo Streak", goal: 10, reward: 40, key: "maxComboHit" },
+      { id: "m_d", title: "Use Hyper-Dash 3 Times", goal: 3, reward: 35, key: "dashesUsed" },
+      { id: "m_w", title: "Win 2 Battle Matches", goal: 2, reward: 60, key: "battleWins" },
+    ];
+
+    function renderShop() {
+      const list = document.getElementById("shop-list"); list.innerHTML = "";
+      SKINS.forEach((sk) => {
+        const guestLocked = currentUser.isGuest && !sk.guestAllowed;
+        const unl = currentUser.unlockedSkins.includes(sk.id), eq = currentUser.selectedSkin === sk.id;
+        const card = document.createElement("div");
+        card.className = `item-card ${eq ? "active-skin" : ""} ${guestLocked ? "locked-skin" : ""}`;
+        const cls = sk.id === "rgb" ? "skin-preview rgb-anim" : "skin-preview";
+        const sty = sk.id === "rgb" ? "" : `background:${sk.main};border:2px solid ${sk.border};`;
+        let st = "";
+        if (guestLocked) st = `<span style="color:var(--orange);font-weight:900;font-size:10px;">REGISTER ONLY</span>`;
+        else if (eq) st = `<span style="color:var(--green);font-weight:800;font-size:11px;">EQUIPPED</span>`;
+        else if (unl) st = `<span style="color:var(--cyan);font-weight:800;font-size:11px;">EQUIP</span>`;
+        else st = `<span style="color:${currentUser.wallet >= sk.price ? "var(--gold)" : "var(--red)"};font-weight:800;font-size:11px;">BUY ${sk.price}c</span>`;
+
+        card.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><div class="${cls}" style="${sty}"></div><b>${sk.name}</b></div>${st}`;
+        card.onclick = () => {
+          if (guestLocked) {
+            return openGuestLockModal(
+              "PREMIUM SKIN LOCKED",
+              `${sk.name} skin Guest ID ma lock che! Mobile Register karsho etle badhi premium skins unlock thai jase.`,
+              "shop"
+            );
+          }
+          if (unl) { currentUser.selectedSkin = sk.id; saveCurrentUser(); playSfx("coin"); renderShop(); }
+          else if (currentUser.wallet >= sk.price) {
+            currentUser.wallet -= sk.price; currentUser.unlockedSkins.push(sk.id); currentUser.selectedSkin = sk.id;
+            saveCurrentUser(); playSfx("buy"); updateMenuUI(); renderShop();
+          } else {
+            showToast(`Aa skin mate ${sk.price} Coins joiye!`, "#ff4b5c");
+          }
+        };
+        list.appendChild(card);
+      });
+    }
+
+    function renderMissions() {
+      const list = document.getElementById("mission-list"); list.innerHTML = "";
+      MISSION_DEFS.forEach((m) => {
+        const val = Math.min(m.goal, currentUser.missions[m.key] || 0);
+        const done = val >= m.goal, clm = currentUser.missions.claimed.includes(m.id);
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `<div><div style="font-weight:800;font-size:13px;">${m.title}</div><div style="font-size:11px;color:var(--muted);">${val}/${m.goal} • +${m.reward}c</div></div>
+          <b style="font-size:11px;color:${clm ? "var(--green)" : done ? "var(--gold)" : "var(--muted)"};">${clm ? "CLAIMED" : done ? "CLAIM" : "ACTIVE"}</b>`;
+        if (done && !clm) {
+          card.onclick = () => {
+            const r = addCoinsSafe(m.reward);
+            currentUser.missions.claimed.push(m.id);
+            saveCurrentUser(); playSfx("buy"); updateMenuUI(); renderMissions();
+            if (r.capped) showToast(`Guest Wallet max ${GUEST_MAX_WALLET} Coins cap par pahochi gayo che!`, "#ff8c38");
+          };
+        }
+        list.appendChild(card);
+      });
+    }
+
+    function renderHistory() {
+      const b = document.getElementById("history-body");
+      if (!currentUser.history.length) { b.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px;">Koi history nathi!</td></tr>`; return; }
+      b.innerHTML = currentUser.history.map((h, i) => `<tr><td>${i + 1}.</td><td style="color:var(--cyan);font-weight:800;">${h.mode}</td><td style="font-weight:900;">${h.score}</td><td style="color:var(--muted);font-size:10px;">${h.time}</td></tr>`).join("");
+    }
+
+    function renderProfile() {
+      const isG = !!currentUser.isGuest;
+      document.getElementById("prof-avatar").textContent = currentUser.username[0].toUpperCase();
+      document.getElementById("prof-name").textContent = currentUser.username;
+      document.getElementById("prof-uid").textContent = isG ? `TEMP ID: ${currentUser.uid}` : `UID: ${currentUser.uid}`;
+      document.getElementById("btn-copy-uid").style.display = isG ? "none" : "inline-block";
+
+      const pr = document.getElementById("prof-rank");
+      pr.textContent = isG ? "GUEST ID (LIMITED MODE)" : `${getRankName(currentUser.rp)} • ${currentUser.rp} RP`;
+      pr.className = isG ? "rank-tag guest" : "rank-tag";
+
+      document.getElementById("prof-matches").textContent = currentUser.matches;
+      document.getElementById("prof-wins").textContent = currentUser.wins;
+      document.getElementById("prof-guest-limits").style.display = isG ? "block" : "none";
+      if (isG) {
+        document.getElementById("pgl-left").textContent = `${ensureGuestDaily(currentUser)}/${GUEST_MAX_DAILY_MATCHES}`;
+      }
+      document.getElementById("prof-upgrade-wrap").style.display = isG ? "flex" : "none";
+      document.getElementById("btn-logout").textContent = isG ? "EXIT GUEST ID" : "LOGOUT";
+    }
+
+    function syncSettingsUI() {
+      if (!currentUser) return;
+      const s = currentUser.settings;
+      document.getElementById("sens-slider").value = s.sensitivity;
+      document.getElementById("sens-val").textContent = `${s.sensitivity.toFixed(1)}x`;
+      const setT = (id, on) => { const e = document.getElementById(id); e.textContent = on ? "ON" : "OFF"; e.classList.toggle("on", on); };
+      setT("tgl-fps", s.showFps); setT("tgl-sfx", s.sfx); setT("tgl-vib", s.vibration);
+      fpsBadge.style.display = s.showFps ? "block" : "none";
+    }
+
+    // ===== BUTTON BINDINGS WITH GUEST GATE =====
+    document.getElementById("btn-play-solo").onclick = () => launchMatch(false);
+    document.getElementById("btn-again").onclick = () => battle.active ? showScreen("arena") : launchMatch(false);
+    document.getElementById("btn-open-profile").onclick = () => { renderProfile(); showScreen("profile"); };
+    document.getElementById("btn-copy-uid").onclick = () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(currentUser.uid).catch(() => {});
+      showToast(`UID ${currentUser.uid} copied!`, "#00e5ff");
+    };
+    document.getElementById("btn-logout").onclick = () => {
+      const wasGuest = currentUser && currentUser.isGuest;
+      safeStore.remove(SESSION_KEY);
+      currentUser = null;
+      isUpgradingGuest = false;
+      fpsBadge.style.display = "none";
+      openAuthScreen(wasGuest ? "reg" : "log");
+      showToast(wasGuest ? "Guest ID exited! Mobile Register ya Login karo." : "Logout successful! Farithi Login karo.", "#ffd700");
+    };
+
+    document.getElementById("btn-open-arena").onclick = () => {
+      if (currentUser && currentUser.isGuest) {
+        return openGuestLockModal(
+          "ONLINE BATTLE LOCKED",
+          "1v1 / 2v2 / 3v3 Online Challenge ane FF Max Custom Room mate Mobile Number thi Register karvu compulsory che! Tamaro Guest data safe transfer thase.",
+          "arena"
+        );
+      }
+      showScreen("arena");
+    };
+    document.getElementById("btn-rewards").onclick = () => {
+      if (currentUser && currentUser.isGuest) {
+        return openGuestLockModal(
+          "DAILY & SPIN LOCKED",
+          "7-Day Login Rewards ane Lucky Spin Wheel sirf Mobile Verified players mate che! Register karo ane +50 Bonus Coins melvo.",
+          "rewards"
+        );
+      }
+      renderRewards(); showScreen("rewards");
+    };
+
+    document.getElementById("btn-leaderboard").onclick = () => { renderLeaderboard(); showScreen("leaderboard"); };
+    document.getElementById("btn-shop").onclick = () => { updateMenuUI(); renderShop(); showScreen("shop"); };
+    document.getElementById("btn-missions").onclick = () => { renderMissions(); showScreen("missions"); };
+    document.getElementById("btn-history").onclick = () => { renderHistory(); showScreen("history"); };
+    document.getElementById("btn-clear-hist").onclick = () => { currentUser.history = []; saveCurrentUser(); renderHistory(); };
+    document.getElementById("btn-settings").onclick = () => { previousScreen = "menu"; syncSettingsUI(); showScreen("settings"); };
+    document.getElementById("btn-pause-settings").onclick = () => { previousScreen = "pause"; syncSettingsUI(); showScreen("settings"); };
+    document.getElementById("btn-hud-pause").onclick = () => { state = "PAUSED"; showScreen("pause"); };
+    document.getElementById("btn-resume").onclick = () => { state = "PLAYING"; showScreen(null); };
+    document.getElementById("btn-pause-menu").onclick = () => { battle.active = false; bossBanner.style.display = "none"; enterMainMenu(); };
+
+    document.querySelectorAll("[data-back]").forEach((b) => {
+      b.onclick = () => {
+        if (previousScreen === "pause" && b.closest("#screen-settings")) { previousScreen = "menu"; state = "PAUSED"; showScreen("pause"); }
+        else enterMainMenu();
+      };
+    });
+
+    document.getElementById("sens-slider").oninput = (e) => { currentUser.settings.sensitivity = parseFloat(e.target.value); saveCurrentUser(); syncSettingsUI(); };
+    document.getElementById("tgl-fps").onclick = () => { currentUser.settings.showFps = !currentUser.settings.showFps; saveCurrentUser(); syncSettingsUI(); };
+    document.getElementById("tgl-sfx").onclick = () => { currentUser.settings.sfx = !currentUser.settings.sfx; saveCurrentUser(); syncSettingsUI(); };
+    document.getElementById("tgl-vib").onclick = () => { currentUser.settings.vibration = !currentUser.settings.vibration; saveCurrentUser(); syncSettingsUI(); };
+    btnDash.addEventListener("pointerdown", (e) => { e.stopPropagation(); triggerDash(); });
+
+    const keys = { left: false, right: false };
+    let touchActive = false, lastTouchX = 0, lastTapTime = 0, mouseDragging = false, lastMouseX = 0;
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+      if ((e.key === " " || e.key === "Shift") && state === "PLAYING") triggerDash();
+      if ((e.key === "p" || e.key === "P" || e.key === "Escape") && (state === "PLAYING" || state === "PAUSED")) {
+        state = state === "PLAYING" ? "PAUSED" : "PLAYING"; showScreen(state === "PAUSED" ? "pause" : null);
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      if (state !== "PLAYING") return;
+      e.preventDefault(); ensureAudio();
+      const now = performance.now();
+      if (now - lastTapTime < 260) triggerDash();
+      lastTapTime = now; touchActive = true; lastTouchX = e.touches[0].clientX;
+    }, { passive: false });
+    canvas.addEventListener("touchmove", (e) => {
+      if (state !== "PLAYING" || !touchActive) return;
+      e.preventDefault();
+      const cx = e.touches[0].clientX, dx = (cx - lastTouchX) * currentUser.settings.sensitivity;
+      lastTouchX = cx;
+      player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x + dx));
+      player.vx = dx * 55;
+    }, { passive: false });
+    canvas.addEventListener("touchend", () => { touchActive = false; });
+
+    canvas.addEventListener("mousedown", (e) => { if (state === "PLAYING") { ensureAudio(); mouseDragging = true; lastMouseX = e.clientX; } });
+    window.addEventListener("mousemove", (e) => {
+      if (state !== "PLAYING" || !mouseDragging) return;
+      const dx = (e.clientX - lastMouseX) * currentUser.settings.sensitivity;
+      lastMouseX = e.clientX;
+      player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x + dx));
+      player.vx = dx * 50;
+    });
+    window.addEventListener("mouseup", () => { mouseDragging = false; });
+
+    let lastTime = performance.now(), fpsFrames = 0, fpsTimer = 0;
+
+    function update(dt) {
+      animTime += dt;
+      currentZoneIdx = Math.floor(score / 60) % ZONES.length;
+
+      const starMult = (slowmoTimer > 0 ? 0.45 : 1) * (combo >= 15 ? 1.8 : 1) * (bossActive ? 2.1 : 1);
+      for (const s of stars) { s.y += s.speed * starMult * dt; if (s.y > H) { s.y = -4; s.x = Math.random() * W; } }
+
+      if (state !== "PLAYING") return;
+
+      const kbDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+      if (kbDir !== 0) {
+        player.vx = kbDir * 720 * currentUser.settings.sensitivity;
+        player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x + player.vx * dt));
+      } else if (!touchActive && !mouseDragging) player.vx *= Math.exp(-16 * dt);
+
+      const tTilt = Math.max(-0.22, Math.min(0.22, player.vx * 0.00025));
+      player.tilt += (tTilt - player.tilt) * Math.min(1, 18 * dt);
+      if (Math.abs(player.vx) > 220) player.trail.push({ x: player.x, alpha: 0.36 });
+      for (let i = player.trail.length - 1; i >= 0; i--) { player.trail[i].alpha -= 2.2 * dt; if (player.trail[i].alpha <= 0) player.trail.splice(i, 1); }
+
+      if (magnetTimer > 0) magnetTimer = Math.max(0, magnetTimer - dt);
+      if (slowmoTimer > 0) slowmoTimer = Math.max(0, slowmoTimer - dt);
+      if (dashInvuln > 0) dashInvuln = Math.max(0, dashInvuln - dt);
+      if (dashMagnet > 0) dashMagnet = Math.max(0, dashMagnet - dt);
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+      if (redFlash > 0) redFlash = Math.max(0, redFlash - dt);
+      dashEnergy = Math.min(100, dashEnergy + 9 * dt);
+
+      if (battle.active) {
+        battle.timer -= dt;
+        const updateRoster = (arr) => {
+          for (const p of arr) {
+            if (p.isMe) p.score = score;
+            else if (p.isBot) p.score += (p.rate || 2.0) * (0.6 + Math.random() * 0.9) * dt;
+          }
+        };
+        updateRoster(battle.teamA); updateRoster(battle.teamB);
+
+        if (battle.roomId && FIREBASE_DB_URL) {
+          battle.syncAcc += dt;
+          if (battle.syncAcc >= 1.2) {
+            battle.syncAcc = 0;
+            cloudPut(`rooms/${battle.roomId}/scores/${currentUser.uid}`, score);
+            cloudGet(`rooms/${battle.roomId}/scores`).then((sc) => {
+              if (!sc) return;
+              [...battle.teamA, ...battle.teamB].forEach((p) => { if (!p.isMe && !p.isBot && sc[p.uid] != null) p.score = sc[p.uid]; });
+            });
+          }
+        }
+        if (battle.timer <= 0) { finishMatch(); return; }
+      } else {
+        if (!bossActive && score >= nextBossScore) {
+          bossActive = true; bossTimer = 7.0; nextBossScore += 80;
+          bossBanner.style.display = "block"; vibrate([45, 35, 45]);
+        }
+        if (bossActive) {
+          bossTimer -= dt;
+          if (bossTimer <= 0) {
+            bossActive = false; bossBanner.style.display = "none";
+            score += 25; runCoins += 10;
+            shockwaves.push({ x: W / 2, y: H / 2, r: 20, maxR: 250, color: "#ffd700", life: 0.55 });
+            spawnPopup("STORM SURVIVED! +25", W / 2, H * 0.42, "#ffd700"); playSfx("win");
+          }
+        }
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnItem();
+        spawnTimer = (bossActive ? 0.34 : Math.max(0.30, 0.76 - score * 0.0032)) + Math.random() * 0.2;
+      }
+
+      const speedMult = slowmoTimer > 0 ? 0.48 : 1.0;
+      const magOn = magnetTimer > 0 || dashMagnet > 0;
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.speed * speedMult * dt;
+        if (magOn && (it.kind === "coin" || it.kind === "gem")) {
+          const dx = player.x - it.x, dy = player.y - it.y, dist = Math.hypot(dx, dy);
+          if (dist > 1 && dist < (dashMagnet > 0 ? 340 : 250)) { it.x += (dx / dist) * 560 * dt; it.y += (dy / dist) * 380 * dt; }
+        }
+
+        if (Math.abs(it.x - player.x) < player.w * 0.5 + it.r && Math.abs(it.y - player.y) < player.h * 0.5 + it.r) {
+          if (it.kind === "coin" || it.kind === "gem") {
+            combo += 1; maxCombo = Math.max(maxCombo, combo);
+            currentUser.missions.maxComboHit = Math.max(currentUser.missions.maxComboHit, combo);
+            const mult = getMultiplier(combo), base = it.kind === "gem" ? 3 : 1, pts = base * mult;
+            score += pts; runCoins += base; currentUser.missions.coinsCaught += base;
+            dashEnergy = Math.min(100, dashEnergy + (it.kind === "gem" ? 20 : 11));
+            const col = it.kind === "gem" ? "#00e5ff" : "#ffd700";
+            spawnParticles(it.x, it.y, col, 12);
+            spawnPopup(mult === 5 ? `+${pts} FEVER!` : mult > 1 ? `+${pts} x${mult}` : `+${pts}`, it.x, it.y - 10, col);
+            playSfx(it.kind, combo); vibrate(it.kind === "gem" ? 18 : 10);
+          } else if (it.kind === "bomb") {
+            if (dashInvuln > 0) spawnPopup("DASH DODGED!", it.x, it.y - 12, "#00e5ff");
+            else if (shieldActive) { shieldActive = false; spawnPopup("SHIELD SAVED!", player.x, player.y - 22, "#3ceb8c"); playSfx("shield"); }
+            else {
+              combo = 0; shakeTimer = 0.26; redFlash = 0.16; spawnParticles(it.x, it.y, "#ff4b5c", 20);
+              playSfx("bomb"); vibrate([50, 30, 65]);
+              if (battle.active) { score = Math.max(0, score - 8); spawnPopup("BOOM! -8 PTS", player.x, player.y - 22, "#ff4b5c"); }
+              else { lives -= 1; spawnPopup("BOOM! -1 LIFE", player.x, player.y - 22, "#ff4b5c"); }
+            }
+          } else if (it.kind === "magnet") { magnetTimer = 6.0; spawnPopup("MAGNET 6s!", it.x, it.y - 10, "#c887ff"); playSfx("power"); }
+          else if (it.kind === "shield") { shieldActive = true; spawnPopup("SHIELD READY!", it.x, it.y - 10, "#3ceb8c"); playSfx("power"); }
+          else if (it.kind === "slowmo") { slowmoTimer = 5.0; spawnPopup("SLOW-MO 5s!", it.x, it.y - 10, "#5ab9ff"); playSfx("power"); }
+
+          items.splice(i, 1);
+          if (!battle.active && lives <= 0) { finishMatch(); return; }
+          continue;
+        }
+
+        if (it.y - it.r > H) {
+          if (it.kind === "coin" && !battle.active) {
+            if (shieldActive) { shieldActive = false; spawnPopup("SHIELD SAVED!", it.x, H - 30, "#3ceb8c"); playSfx("shield"); }
+            else { lives -= 1; combo = 0; shakeTimer = 0.16; redFlash = 0.12; spawnPopup("MISSED!", it.x, H - 30, "#ff4b5c"); playSfx("bomb"); }
+          } else if (it.kind === "coin" && battle.active) { combo = 0; }
+          items.splice(i, 1);
+          if (!battle.active && lives <= 0) { finishMatch(); return; }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
+      for (let i = popups.length - 1; i >= 0; i--) { popups[i].y -= 72 * dt; popups[i].life -= dt; if (popups[i].life <= 0) popups.splice(i, 1); }
+      for (let i = shockwaves.length - 1; i >= 0; i--) { const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * 9 * dt; sw.life -= dt; if (sw.life <= 0) shockwaves.splice(i, 1); }
+      for (let i = lasers.length - 1; i >= 0; i--) { lasers[i].life -= dt; if (lasers[i].life <= 0) lasers.splice(i, 1); }
+      updateHud();
+    }
+
+    function draw() {
+      ctx.save();
+      if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12);
+
+      const z = ZONES[currentZoneIdx];
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, z.top); g.addColorStop(1, z.bot);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+      for (const s of stars) {
+        ctx.globalAlpha = s.alpha;
+        ctx.fillStyle = combo >= 15 ? "#ffe07d" : bossActive ? "#ff8895" : "#d8e6ff";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const l of lasers) {
+        ctx.strokeStyle = `rgba(255,60,80,${l.life * 1.4})`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(l.x, 0); ctx.lineTo(l.x, H); ctx.stroke(); ctx.setLineDash([]);
+      }
+
+      if (state === "PLAYING" || state === "PAUSED") {
+        for (const sw of shockwaves) {
+          ctx.strokeStyle = sw.color; ctx.globalAlpha = Math.max(0, sw.life * 2.2); ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const it of items) {
+          ctx.save(); ctx.translate(it.x, it.y);
+          if (it.kind === "coin") {
+            ctx.fillStyle = "#ffd700"; ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#fff5ad"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, it.r - 4, 0, Math.PI * 2); ctx.stroke();
+          } else if (it.kind === "gem") {
+            ctx.fillStyle = "#00e5ff"; ctx.beginPath(); ctx.moveTo(0, -it.r); ctx.lineTo(it.r, 0); ctx.lineTo(0, it.r); ctx.lineTo(-it.r, 0); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+          } else if (it.kind === "bomb") {
+            ctx.fillStyle = "#2b1018"; ctx.beginPath(); ctx.arc(0, 0, it.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#ff4b5c"; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = "#ff4b5c"; ctx.font = "900 16px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 0, 1);
+          } else {
+            const cfg = { magnet: ["#c887ff", "M"], shield: ["#3ceb8c", "S"], slowmo: ["#5ab9ff", "T"] }[it.kind];
+            ctx.fillStyle = "#121833"; rRect(ctx, -it.r, -it.r, it.r * 2, it.r * 2, 8); ctx.fill();
+            ctx.strokeStyle = cfg[0]; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.fillStyle = cfg[0]; ctx.font = "900 15px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(cfg[1], 0, 1);
+          }
+          ctx.restore();
+        }
+
+        const sk = getSkinColor(currentUser ? currentUser.selectedSkin : "cyber", animTime);
+        for (const tr of player.trail) {
+          ctx.globalAlpha = tr.alpha * 0.45; ctx.fillStyle = sk.main;
+          rRect(ctx, tr.x - player.w / 2, player.y - player.h / 2, player.w, player.h, 9); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.tilt);
+        if (magnetTimer > 0 || dashMagnet > 0) {
+          ctx.strokeStyle = "rgba(200,135,255,0.7)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 40 + ((animTime * 90) % 24), 0, Math.PI * 2); ctx.stroke();
+        }
+        if (shieldActive || dashInvuln > 0) {
+          ctx.strokeStyle = dashInvuln > 0 ? "#00e5ff" : "#3ceb8c"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 0, player.w * 0.65, player.h * 1.45, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = sk.border; rRect(ctx, -player.w / 2 - 2, -player.h / 2 - 2, player.w + 4, player.h + 4, 10); ctx.fill();
+        ctx.fillStyle = sk.main; rRect(ctx, -player.w / 2, -player.h / 2, player.w, player.h, 9); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.75)"; rRect(ctx, -player.w / 2 + 12, -player.h / 2 + 3, player.w - 24, 4, 2); ctx.fill();
+        ctx.restore();
+
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.font = "900 15px system-ui"; ctx.textAlign = "center";
+        for (const pop of popups) { ctx.globalAlpha = Math.min(1, pop.life * 2); ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y); }
+        ctx.globalAlpha = 1;
+
+        if (combo >= 15) { ctx.strokeStyle = "#ffd700"; ctx.lineWidth = 5; ctx.strokeRect(2, 2, W - 4, H - 4); }
+        else if (slowmoTimer > 0) { ctx.strokeStyle = "#5ab9ff"; ctx.lineWidth = 5; ctx.strokeRect(2, 2, W - 4, H - 4); }
+        if (redFlash > 0) { ctx.fillStyle = `rgba(255,45,65,${redFlash * 1.4})`; ctx.fillRect(0, 0, W, H); }
+      }
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      fpsFrames++; fpsTimer += dt;
+      if (fpsTimer >= 0.25) {
+        const fps = Math.round(fpsFrames / fpsTimer);
+        if (currentUser && currentUser.settings.showFps) {
+          fpsBadge.textContent = `${fps} FPS`;
+          fpsBadge.style.color = fps >= 52 ? "#3ceb8c" : fps >= 35 ? "#ffd700" : "#ff4b5c";
+          fpsBadge.style.borderColor = fpsBadge.style.color;
+        }
+        fpsFrames = 0; fpsTimer = 0;
+      }
+      update(dt); draw();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+    setTimeout(() => {
+      const bar = document.getElementById("splash-fill");
+      if (bar) bar.style.width = "100%";
+    }, 80);
+
+    setTimeout(() => {
+      const sp = document.getElementById("screen-splash");
+      if (sp) sp.style.opacity = "0";
+      setTimeout(() => {
+        if (sp) sp.style.display = "none";
+        try {
+          if (restoreSession()) enterMainMenu();
+          else openAuthScreen("reg");
+        } catch (e) {
+          openAuthScreen("reg");
+        }
+      }, 420);
+    }, 1450);
+  </script>
+</body>
+</html>
